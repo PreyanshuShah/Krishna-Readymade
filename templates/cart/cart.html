@@ -1,0 +1,99 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block meta_csrf %}<meta name="csrf-token" content="{{ csrf_token }}">{% endblock %}
+{% block title %}Your Cart | Krishna Readymade{% endblock %}
+{% block stylesheets %}
+<link rel="stylesheet" href="{% static 'css/pages/shop.css' %}?v=12">
+<link rel="stylesheet" href="{% static 'css/pages/orders.css' %}?v=1">
+{% endblock %}
+{% block body_attrs %} class="cart-page-body"{% endblock %}
+{% block content %}
+
+{% include "components/header.html" with nav_scrolled=True header_variant="cart" %}
+
+<main class="cart-page">
+  <section class="cart-page-head">
+    <p class="section-label">Your Selection</p>
+    <h1>Shopping Cart</h1>
+    <p>Review your items, then choose Instagram or WhatsApp to confirm your order.</p>
+  </section>
+
+  {% if items %}
+  <section class="cart-page-grid">
+    <div class="cart-list">
+      {% for item in items %}
+      <article class="cart-line" data-product-id="{{ item.product.id }}" data-size="{{ item.size }}" data-qty="{{ item.quantity }}">
+        <div class="cart-line-media">
+          {% if item.product.image_url %}
+          <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}">
+          {% else %}
+          <span>{{ item.product.icon }}</span>
+          {% endif %}
+        </div>
+        <div class="cart-line-info">
+          <p class="cart-line-category">{{ item.product.get_category_display }}</p>
+          <h2>{{ item.product.name }}</h2>
+          <div class="cart-line-meta">
+            <span>Size {{ item.size }}</span>
+            <span>NPR {{ item.unit_price }} each</span>
+            <span>{{ item.product.stock_status }}</span>
+          </div>
+          {% if item.stock_error %}
+          <div class="stock-alert">{{ item.stock_error }}</div>
+          {% endif %}
+          <div class="cart-qty-control" role="group" aria-label="Quantity for {{ item.product.name }}">
+            <button class="cart-qty-btn" type="button" data-cart-qty-step="-1" aria-label="Decrease quantity"{% if item.quantity <= 1 %} disabled{% endif %}>−</button>
+            <span class="cart-qty-value">{{ item.quantity }}</span>
+            <button class="cart-qty-btn" type="button" data-cart-qty-step="1" aria-label="Increase quantity"{% if not item.is_active or item.quantity >= item.available_stock or item.quantity >= 99 %} disabled{% endif %}>+</button>
+          </div>
+        </div>
+        <div class="cart-line-price">
+          <strong>NPR {{ item.line_total }}</strong>
+          <button class="cart-remove-btn" type="button" data-remove-cart-item>Remove</button>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+
+    <aside class="cart-summary">
+      <p class="section-label">Order Summary</p>
+      <div class="summary-line">
+        <span>Subtotal ({{ item_count }} item{{ item_count|pluralize }})</span>
+        <strong>NPR {{ subtotal }}</strong>
+      </div>
+      <div class="summary-line">
+        <span>Delivery</span>
+        <strong>{% if shipping_fee == 0 %}Free{% else %}NPR {{ shipping_fee }}{% endif %}</strong>
+      </div>
+      <div class="summary-line total-line">
+        <span>Total</span>
+        <strong>NPR {{ total }}</strong>
+      </div>
+      {% if has_stock_issue %}
+      <div class="stock-alert" style="margin-top: 12px;">Fix out-of-stock or unavailable items above to proceed to checkout.</div>
+      <span class="cart-checkout-btn disabled" aria-disabled="true">Proceed to Checkout</span>
+      {% else %}
+      <a class="cart-checkout-btn" href="{% url 'checkout' %}">Proceed to Checkout</a>
+      {% endif %}
+      <div class="cart-alt-label">Or order via chat</div>
+      <div class="cart-order-actions">
+        <button class="order-option-btn instagram-option" type="button" data-cart-order-channel="instagram">Order on Instagram</button>
+        <button class="order-option-btn whatsapp-option" type="button" data-cart-order-channel="whatsapp">Order on WhatsApp</button>
+      </div>
+      <a class="continue-shopping-link" href="{% url 'shop' %}">Continue Shopping</a>
+    </aside>
+  </section>
+  {% else %}
+  <section class="cart-empty-page">
+    <span>🛍️</span>
+    <h1>Your cart is empty</h1>
+    <p>Add products from the shop and they will appear here.</p>
+    <a class="btn-primary" href="{% url 'shop' %}">Shop Products</a>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/features/cart.js' %}?v=2" defer></script>
+{{ order_message|json_script:"orderMessageData" }}
+{% endblock %}

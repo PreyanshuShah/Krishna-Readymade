@@ -2,6 +2,6 @@
 set -o errexit
 
 python -m pip install -r requirements.txt
-python backend/manage.py collectstatic --noinput
-python backend/manage.py migrate
-python backend/manage.py ensure_admin
+python manage.py collectstatic --noinput
+python manage.py migrate
+python manage.py ensure_admin

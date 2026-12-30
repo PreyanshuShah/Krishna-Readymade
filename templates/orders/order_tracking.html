@@ -1,0 +1,87 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}{{ order.order_number }} | Krishna Readymade{% endblock %}
+{% block stylesheets %}
+<link rel="stylesheet" href="{% static 'css/pages/shop.css' %}?v=12">
+<link rel="stylesheet" href="{% static 'css/pages/orders.css' %}?v=1">
+{% endblock %}
+{% block content %}
+
+{% include "components/header.html" with nav_scrolled=True header_variant="cart_link" %}
+
+<main class="commerce-page">
+  <section class="commerce-head">
+    <p class="section-label">Order Status</p>
+    <h1>{{ order.order_number }}</h1>
+    <p>Placed on {{ order.created_at|date:"M d, Y · g:i A" }} · Last updated {{ order.updated_at|date:"M d, Y · g:i A" }} · <span class="order-status-badge status-{{ order.status }}">{{ order.get_status_display }}</span></p>
+  </section>
+
+  {% if order.status == "cancelled" %}
+  <div class="flash-messages">
+    <div class="flash-msg error">This order has been cancelled.</div>
+  </div>
+  {% else %}
+  <div class="status-stepper" aria-label="Order progress">
+    {% for step in status_steps %}
+    <div class="status-step{% if step.current %} current{% elif step.completed %} completed{% endif %}">
+      {{ step.label }}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="order-card">
+    <h2>Order Details</h2>
+    <dl class="order-meta-grid">
+      <div class="order-meta-block">
+        <dt>Customer</dt>
+        <dd>{{ order.full_name }}<br>{{ order.phone }}{% if order.email %}<br>{{ order.email }}{% endif %}</dd>
+      </div>
+      <div class="order-meta-block">
+        <dt>Delivery Address</dt>
+        <dd>{{ order.formatted_address }}</dd>
+      </div>
+      <div class="order-meta-block">
+        <dt>Payment Method</dt>
+        <dd>{{ order.get_payment_method_display }} ({{ order.get_payment_status_display }})</dd>
+      </div>
+      {% if order.notes %}
+      <div class="order-meta-block">
+        <dt>Delivery Notes</dt>
+        <dd>{{ order.notes }}</dd>
+      </div>
+      {% endif %}
+    </dl>
+
+    <div class="summary-items">
+      {% for item in order.items.all %}
+      <div class="summary-item">
+        <div>
+          <div class="summary-item-name">{{ item.product_name }}</div>
+          <div class="summary-item-meta">Size {{ item.size }} · Qty {{ item.quantity }} × NPR {{ item.unit_price }}</div>
+        </div>
+        <div class="summary-item-price">NPR {{ item.line_total }}</div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="summary-line">
+      <span>Subtotal</span>
+      <strong>NPR {{ order.subtotal }}</strong>
+    </div>
+    <div class="summary-line">
+      <span>Delivery</span>
+      <strong>{% if order.shipping_fee == 0 %}Free{% else %}NPR {{ order.shipping_fee }}{% endif %}</strong>
+    </div>
+    <div class="summary-line total-line">
+      <span>Total</span>
+      <strong>NPR {{ order.total_amount }}</strong>
+    </div>
+
+    <div class="confirmation-actions" style="justify-content: flex-start;">
+      <a class="secondary-cta-btn" href="{% url 'my_orders' %}">Back to My Orders</a>
+      <a class="btn-primary" href="{% url 'shop' %}">Continue Shopping</a>
+    </div>
+  </section>
+</main>
+{% endblock %}

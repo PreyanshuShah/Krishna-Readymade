@@ -1,1 +1,1 @@
-web: gunicorn --chdir backend krishna_backend.wsgi:application
+web: gunicorn config.wsgi:application --workers 2 --timeout 60

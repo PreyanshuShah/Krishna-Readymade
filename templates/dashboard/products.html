@@ -1,0 +1,76 @@
+{% extends "base/dashboard_base.html" %}
+{% load static %}
+{% block title %}Products Admin | Krishna Readymade{% endblock %}
+{% block content %}
+<main class="admin-shell">
+    <section class="section-card products-section" aria-label="Product manager">
+      <div class="section-card-head">
+        <div>
+          <p class="eyebrow">Catalog</p>
+          <h1>Product Manager</h1>
+          <p class="section-copy">Search, edit, publish, hide, or delete products from the storefront.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button class="secondary-btn" type="button" id="refreshBtn">Refresh</button>
+          <a class="primary-btn inline-link-btn" href="{% url 'admin_product_add' %}">New Product</a>
+        </div>
+      </div>
+
+      <div class="product-status-strip">
+        <span id="statusText">Loading products...</span>
+        <strong id="countText">Loading...</strong>
+      </div>
+
+      <section class="filters" aria-label="Product filters">
+        <label>
+          Search
+          <input id="searchInput" type="search" placeholder="Name">
+        </label>
+        <label>
+          Category
+          <select id="categoryFilter">
+            <option value="all">All categories</option>
+            {% for value, label in category_choices %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label>
+          Badge
+          <select id="badgeFilter">
+            <option value="all">All badges</option>
+            {% for value, label in badge_choices %}
+            <option value="{{ value }}">{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <label class="check-row">
+          <input id="includeInactive" type="checkbox" checked>
+          Show inactive
+        </label>
+      </section>
+
+      <section class="list-grid">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Category</th>
+                <th>Price</th>
+                <th>Badge</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="productRows"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState" hidden>No products found.</div>
+        </div>
+      </section>
+    </section>
+  </main>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/dashboard/product-management.js' %}?v=10" defer></script>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}{{ page_title }} | Krishna Readymade{% endblock %}
+{% block seo %}
+{% include "components/seo.html" with og_title=page_title meta_description=page_subtitle %}
+{% endblock %}
+{% block stylesheets %}
+<link rel="stylesheet" href="{% static 'css/pages/shop.css' %}?v=12">
+<link rel="stylesheet" href="{% static 'css/pages/orders.css' %}?v=2">
+{% endblock %}
+{% block content %}
+
+{% include "components/header.html" with nav_scrolled=True header_variant="cart_link" %}
+
+<main class="commerce-page">
+  <section class="commerce-head">
+    <p class="section-label">{{ page_label }}</p>
+    <h1>{{ page_title }}</h1>
+    <p>{{ page_subtitle }}</p>
+  </section>
+
+  <section class="order-card info-sections">
+    {% for section in sections %}
+    <div class="info-section-block">
+      <h2>{{ section.heading }}</h2>
+      {% for paragraph in section.body %}
+      <p>{{ paragraph }}</p>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </section>
+</main>
+{% endblock %}

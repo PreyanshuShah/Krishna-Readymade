@@ -1,0 +1,37 @@
+{% extends "base/auth_base.html" %}
+{% block title %}Register | Krishna Readymade{% endblock %}
+{% block content %}
+<section class="auth-panel">
+    <a class="auth-brand" href="{% url 'home' %}">Krishna Readymade</a>
+    <h1>Register</h1>
+    <p class="auth-copy">Create an account to use the cart and place orders.</p>
+
+    <form method="post" class="auth-form">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% if form.errors %}
+      <div class="auth-errors">{{ form.errors }}</div>
+      {% endif %}
+
+      <label>
+        Username
+        {{ form.username }}
+        {% if form.username.errors %}<span class="field-error">{{ form.username.errors|striptags }}</span>{% endif %}
+      </label>
+      <label>
+        Password
+        {{ form.password1 }}
+        {% if form.password1.errors %}<span class="field-error">{{ form.password1.errors|striptags }}</span>{% endif %}
+      </label>
+      <label>
+        Confirm password
+        {{ form.password2 }}
+        {% if form.password2.errors %}<span class="field-error">{{ form.password2.errors|striptags }}</span>{% endif %}
+      </label>
+
+      <button type="submit">Create Account</button>
+    </form>
+
+    <p class="auth-switch">Already have an account? <a href="{% url 'login' %}?next={{ next|urlencode }}">Login</a></p>
+  </section>
+{% endblock %}

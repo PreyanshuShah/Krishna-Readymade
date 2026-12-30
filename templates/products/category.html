@@ -1,0 +1,52 @@
+{% extends "base/base.html" %}
+{% load static %}
+{% block title %}Collection | Krishna Readymade{% endblock %}
+{% block seo %}
+{% include "components/seo.html" with og_title="Collections | Krishna Readymade" meta_description="Explore Krishna Readymade collections across T-Shirts, Shirts, Jeans, and Jackets." %}
+{% endblock %}
+{% block stylesheets %}
+<link rel="stylesheet" href="{% static 'css/pages/collection.css' %}?v=8">
+{% endblock %}
+{% block content %}
+
+
+{% include "components/header.html" with nav_scrolled=True %}
+
+<section class="categories" id="categories" style="padding-top: 140px;">
+  <div class="section-header">
+    <span class="section-label">Browse By</span>
+    <h2 class="section-title">OUR <em>COLLECTIONS</em></h2>
+  </div>
+  <div class="cat-grid">
+    {% for category in categories %}
+    <button class="cat-card" type="button" data-filter="{{ category.value }}">
+      <div class="cat-bg"><div class="cat-bg-inner {{ category.background }}"><span class="cat-icon">{{ category.icon }}</span></div></div>
+      <div class="cat-overlay">
+        <div class="cat-name">{{ category.label }}</div>
+        <div class="cat-count">{{ category.count }} STYLE{{ category.count|pluralize }}</div>
+      </div>
+    </button>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="products collection-products" id="collectionProducts" data-selected-category="{{ selected_category }}">
+  <div class="collection-results-bar">
+    <div>
+      <span class="section-label">Selected Category</span>
+      <h2 id="collectionTitle">Choose a collection</h2>
+    </div>
+    <a class="collection-shop-link" href="{% url 'shop' %}">View Full Shop</a>
+  </div>
+  <div class="product-grid" id="productGrid"></div>
+  <div class="collection-empty" id="collectionEmpty">
+    <h3>Select a category above</h3>
+    <p>Products from that collection will appear here.</p>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/components/product-card.js' %}?v=2" defer></script>
+<script src="{% static 'js/features/collection.js' %}?v=3" defer></script>
+<script id="productsData" type="application/json">{{ products_json|default:"[]"|safe }}</script>
+{% endblock %}

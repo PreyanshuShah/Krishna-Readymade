@@ -1,0 +1,22 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+{% block meta_csrf %}{% endblock %}
+<title>{% block title %}Krishna Readymade{% endblock %}</title>
+{% block seo %}{% endblock %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+{% block fonts %}<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">{% endblock %}
+{% block stylesheets %}{% endblock %}
+<link rel="stylesheet" href="{% static 'css/layout/mobile.css' %}?v=1">
+{% block extra_head %}{% endblock %}
+</head>
+<body{% block body_attrs %}{% endblock %}>
+{% block header %}{% endblock %}
+{% block content %}{% endblock %}
+{% block footer %}{% include "components/footer.html" %}{% endblock %}
+<script src="{% static 'js/components/navigation.js' %}?v=1" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

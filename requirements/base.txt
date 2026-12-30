@@ -1,0 +1,4 @@
+Django==5.2.20
+Pillow==13.0.0
+dj-database-url==2.2.0
+whitenoise==6.12.0

@@ -1,0 +1,15 @@
+{% extends "base/auth_base.html" %}
+{% block css_version %}2{% endblock %}
+{% block title %}Error | Krishna Readymade{% endblock %}
+{% block content %}
+<section class="auth-panel error-panel">
+  <a class="auth-brand" href="{% url 'home' %}">Krishna Readymade</a>
+  <p class="error-code">{% block code %}{% endblock %}</p>
+  <h1>{% block heading %}{% endblock %}</h1>
+  <p class="auth-copy">{% block copy %}{% endblock %}</p>
+  <div class="error-actions">
+    <a class="auth-action" href="{% url 'home' %}">Go Home</a>
+    <a class="auth-action secondary" href="{% url 'shop' %}">Open Shop</a>
+  </div>
+</section>
+{% endblock %}
