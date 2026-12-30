@@ -49,8 +49,23 @@ const ORDER_WHATSAPP_NUMBER = "9842169807";
 const ORDER_INSTAGRAM_URL = "https://ig.me/m/kris_hnareadymade";
 const CART_API_BASE = "/api/cart/";
 
+function getInitialWishlist() {
+  const el = document.getElementById("wishlistIdsData");
+  if (!el || !el.textContent.trim()) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(el.textContent);
+    return Array.isArray(parsed) ? parsed.map(Number) : [];
+  } catch (_error) {
+    return [];
+  }
+}
+
 let cart = [];
-let wishlist = [];
+let wishlist = getInitialWishlist();
+let currentCategoryFilter = "all";
+let currentSizeFilter = "ALL";
 let currentModalProduct = null;
 
 const productGrid = document.getElementById("productGrid");
@@ -71,6 +86,9 @@ const cartCount = document.getElementById("cartCount");
 const cartTotal = document.getElementById("cartTotal");
 const sizeSelector = document.getElementById("sizeSelector");
 const filterButtons = document.querySelectorAll("[data-filter-btn]");
+const sizeFilterButtons = document.querySelectorAll("[data-size-btn]");
+const navSearchToggle = document.getElementById("navSearchToggle");
+const headerSearchBar = document.getElementById("headerSearchBar");
 const cursor = document.getElementById("cursor");
 const follower = document.getElementById("cursorFollower");
 const countdownTarget = new Date();
@@ -181,13 +199,33 @@ function normalizeCategory(category) {
   return aliases[value] || value;
 }
 
+function safeImageUrl(value) {
+  const raw = String(value ?? "").trim();
+  if (!raw) {
+    return "";
+  }
+  if (raw.startsWith("/") && !raw.startsWith("//")) {
+    return raw;
+  }
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return raw;
+    }
+  } catch (_error) {
+    return "";
+  }
+  return "";
+}
+
 function renderProductImage(product) {
-  if (product.imageUrl) {
-    return `<img class="product-photo" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}">`;
+  const imageUrl = safeImageUrl(product.imageUrl);
+  if (imageUrl) {
+    return `<img class="product-photo" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(product.name)}">`;
   }
 
   return `
-    <div class="product-img-inner ${product.bg} product-placeholder">
+    <div class="product-img-inner ${escapeHtml(product.bg || "p-bg-1")} product-placeholder">
       <span class="product-icon">${escapeHtml(product.icon)}</span>
       <span class="product-code">KR-${String(product.id).padStart(3, "0")}</span>
     </div>
@@ -195,11 +233,12 @@ function renderProductImage(product) {
 }
 
 function renderCartImage(product) {
-  if (product.imageUrl) {
-    return `<img class="cart-item-photo" src="${product.imageUrl}" alt="${product.name}">`;
+  const imageUrl = safeImageUrl(product.imageUrl);
+  if (imageUrl) {
+    return `<img class="cart-item-photo" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(product.name)}">`;
   }
 
-  return product.icon;
+  return escapeHtml(product.icon);
 }
 
 function requireLogin() {
@@ -245,13 +284,19 @@ function renderSizeChips(sizes = []) {
   `).join("");
 }
 
-function renderProducts(filter = "all") {
+function renderProducts(filter = currentCategoryFilter, sizeFilter = currentSizeFilter) {
   if (!productGrid) {
     return;
   }
 
   const normalizedFilter = normalizeCategory(filter);
-  const filtered = normalizedFilter === "all" ? products : products.filter((product) => product.cat === normalizedFilter);
+  const normalizedSize = String(sizeFilter || "ALL").trim().toUpperCase();
+  const filtered = products.filter((product) => {
+    const matchesCat = normalizedFilter === "all" || product.cat === normalizedFilter;
+    const productSizes = Array.isArray(product.sizes) ? product.sizes.map((s) => String(s).trim().toUpperCase()) : [];
+    const matchesSize = normalizedSize === "ALL" || productSizes.includes(normalizedSize);
+    return matchesCat && matchesSize;
+  });
 
   productGrid.innerHTML = filtered.map((product) => (
     window.KrishnaProductCard.render(product, { wishlist })
@@ -311,22 +356,49 @@ function setActiveFilterButton(category) {
 }
 
 function filterProducts(category) {
-  const normalizedCategory = normalizeCategory(category);
-  setActiveFilterButton(normalizedCategory);
-  renderProducts(normalizedCategory);
+  currentCategoryFilter = normalizeCategory(category);
+  setActiveFilterButton(currentCategoryFilter);
+  renderProducts(currentCategoryFilter, currentSizeFilter);
 }
 
-function toggleWishlist(id, button) {
-  if (wishlist.includes(id)) {
-    wishlist = wishlist.filter((wishId) => wishId !== id);
-    button.classList.remove("active");
-    button.textContent = "♡";
+function filterBySize(size) {
+  currentSizeFilter = String(size || "ALL").trim().toUpperCase();
+  sizeFilterButtons.forEach((button) => {
+    button.classList.toggle("active", String(button.dataset.size || "").toUpperCase() === currentSizeFilter);
+  });
+  renderProducts(currentCategoryFilter, currentSizeFilter);
+}
+
+async function toggleWishlist(id, button) {
+  if (!requireLogin()) {
     return;
   }
 
-  wishlist.push(id);
-  button.classList.add("active");
-  button.textContent = "♥";
+  button.disabled = true;
+  try {
+    const response = await fetch("/api/wishlist/toggle/", {
+      method: "POST",
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCsrfToken()
+      },
+      body: JSON.stringify({ product_id: id })
+    });
+    if (!response.ok) {
+      window.alert("Could not update wishlist. Please try again.");
+      return;
+    }
+    const data = await response.json();
+    wishlist = Array.isArray(data.product_ids) ? data.product_ids.map(Number) : [];
+    const active = wishlist.includes(id);
+    button.classList.toggle("active", active);
+    button.textContent = active ? "♥" : "♡";
+  } catch (_error) {
+    window.alert("Network problem. Please try again.");
+  } finally {
+    button.disabled = false;
+  }
 }
 
 async function addToCart(id, size = "M", quantity = 1) {
@@ -491,11 +563,11 @@ function renderCartItems() {
     <div class="cart-item">
       <div class="cart-item-img">${renderCartImage(item)}</div>
       <div class="cart-item-info">
-        <div class="cart-item-name">${item.name}</div>
-        <div class="cart-item-price">NPR ${item.price.toLocaleString()} × ${item.qty}</div>
-        <div class="cart-item-size">Size: ${item.size}</div>
+        <div class="cart-item-name">${escapeHtml(item.name)}</div>
+        <div class="cart-item-price">NPR ${Number(item.price || 0).toLocaleString()} × ${Number(item.qty || 0)}</div>
+        <div class="cart-item-size">Size: ${escapeHtml(item.size)}</div>
       </div>
-      <button class="cart-item-remove" data-action="remove-cart" data-id="${item.id}" data-size="${item.size}">✕</button>
+      <button class="cart-item-remove" data-action="remove-cart" data-id="${escapeHtml(item.id)}" data-size="${escapeHtml(item.size)}">✕</button>
     </div>
   `).join("");
 }
@@ -576,8 +648,9 @@ function openModal(id) {
 
   modalName.textContent = product.name;
   modalPrice.textContent = `NPR ${product.price.toLocaleString()}`;
-  if (product.imageUrl) {
-    modalImg.innerHTML = `<img class="modal-photo" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}">`;
+  const modalImageUrl = safeImageUrl(product.imageUrl);
+  if (modalImageUrl) {
+    modalImg.innerHTML = `<img class="modal-photo" src="${escapeHtml(modalImageUrl)}" alt="${escapeHtml(product.name)}">`;
     modalImg.style.fontSize = "";
   } else {
     modalImg.textContent = product.icon;
@@ -693,6 +766,33 @@ filterButtons.forEach((button) => {
   });
 });
 
+sizeFilterButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    filterBySize(button.dataset.size);
+  });
+});
+
+if (navSearchToggle && headerSearchBar) {
+  navSearchToggle.addEventListener("click", () => {
+    const isHidden = headerSearchBar.hidden;
+    headerSearchBar.hidden = !isHidden;
+    navSearchToggle.setAttribute("aria-expanded", String(isHidden));
+    if (isHidden) {
+      const input = headerSearchBar.querySelector("input");
+      if (input) {
+        input.focus();
+      }
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !headerSearchBar.hidden) {
+      headerSearchBar.hidden = true;
+      navSearchToggle.setAttribute("aria-expanded", "false");
+    }
+  });
+}
+
 if (productGrid) {
   productGrid.addEventListener("click", (event) => {
     const actionElement = event.target.closest("[data-action]");
@@ -803,26 +903,30 @@ let mouseY = 0;
 let followerX = 0;
 let followerY = 0;
 
-document.addEventListener("mousemove", (event) => {
-  mouseX = event.clientX;
-  mouseY = event.clientY;
-  if (cursor) {
-    cursor.style.left = `${mouseX - 6}px`;
-    cursor.style.top = `${mouseY - 6}px`;
-  }
-});
+const supportsFinePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-function animateFollower() {
-  followerX += (mouseX - followerX - 18) * 0.12;
-  followerY += (mouseY - followerY - 18) * 0.12;
-  if (follower) {
-    follower.style.left = `${followerX}px`;
-    follower.style.top = `${followerY}px`;
+if (supportsFinePointer && (cursor || follower)) {
+  document.addEventListener("mousemove", (event) => {
+    mouseX = event.clientX;
+    mouseY = event.clientY;
+    if (cursor) {
+      cursor.style.left = `${mouseX - 6}px`;
+      cursor.style.top = `${mouseY - 6}px`;
+    }
+  });
+
+  function animateFollower() {
+    followerX += (mouseX - followerX - 18) * 0.12;
+    followerY += (mouseY - followerY - 18) * 0.12;
+    if (follower) {
+      follower.style.left = `${followerX}px`;
+      follower.style.top = `${followerY}px`;
+    }
+    window.requestAnimationFrame(animateFollower);
   }
-  window.requestAnimationFrame(animateFollower);
+
+  animateFollower();
 }
-
-animateFollower();
 
 const observer = new IntersectionObserver((entries) => {
   entries.forEach((entry) => {

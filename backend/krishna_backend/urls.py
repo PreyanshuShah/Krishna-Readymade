@@ -20,7 +20,12 @@ from django.conf import settings
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+from store import seo_views
+
 urlpatterns = [
+    path("health/", seo_views.health_check, name="health_check"),
+    path("robots.txt", seo_views.robots_txt, name="robots_txt"),
+    path("sitemap.xml", seo_views.sitemap_xml, name="sitemap_xml"),
     path("admin/", admin.site.urls),
     path("", include("accounts.urls")),
     path("", include("store.urls")),

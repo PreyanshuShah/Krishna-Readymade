@@ -148,7 +148,11 @@ h1 {
 
 .auth-action {
   background: var(--accent);
+  border: 0;
   color: #ffffff;
+  cursor: pointer;
+  display: inline-block;
+  font: inherit;
   font-weight: 700;
   padding: 13px 18px;
   text-decoration: none;
@@ -156,6 +160,11 @@ h1 {
 
 .auth-action.secondary {
   background: #17181f;
+}
+
+.inline-logout-form {
+  display: inline;
+  margin: 0;
 }
 
 .profile-panel {
@@ -193,4 +202,46 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .auth-shell {
+    align-items: flex-start;
+    padding: 20px 14px;
+  }
+
+  .auth-panel {
+    padding: 24px 18px;
+  }
+
+  .auth-brand {
+    font-size: 1.65rem;
+    letter-spacing: 0.1em;
+    margin-bottom: 16px;
+  }
+
+  h1 {
+    font-size: 1.65rem;
+  }
+
+  .auth-form input {
+    font-size: 16px;
+    min-height: 46px;
+  }
+
+  .auth-form button {
+    min-height: 48px;
+  }
+
+  .error-actions,
+  .profile-actions {
+    flex-direction: column;
+  }
+
+  .error-actions .auth-action,
+  .profile-actions .auth-action,
+  .profile-actions .inline-logout-form {
+    text-align: center;
+    width: 100%;
+  }
 }

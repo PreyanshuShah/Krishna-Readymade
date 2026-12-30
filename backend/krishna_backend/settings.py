@@ -11,9 +11,12 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 """
 
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 
 # BACKEND_DIR is the folder containing manage.py. BASE_DIR is the repository root.
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -23,26 +26,43 @@ BASE_DIR = BACKEND_DIR.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY",
-    os.environ.get(
-        "SECRET_KEY",
-        "django-insecure-c_qyeyt#^8d4olu6=d2^lz9fs_%pb(b@%2wz08682h9+=vk=9s",
-    ),
-)
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+# Fail closed: require explicit DJANGO_DEBUG=1 for local development.
+DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
+RUNNING_TESTS = len(sys.argv) > 1 and sys.argv[1] == "test"
 
+# SECURITY WARNING: keep the secret key used in production secret!
+_ENV_SECRET_KEY = (
+    os.environ.get("DJANGO_SECRET_KEY") or os.environ.get("SECRET_KEY") or ""
+).strip()
+
+if _ENV_SECRET_KEY:
+    if not DEBUG and not RUNNING_TESTS and _ENV_SECRET_KEY.startswith("django-insecure-"):
+        raise ImproperlyConfigured(
+            "Production DJANGO_SECRET_KEY must not use a 'django-insecure-' placeholder value."
+        )
+    SECRET_KEY = _ENV_SECRET_KEY
+elif DEBUG or RUNNING_TESTS:
+    SECRET_KEY = get_random_secret_key()
+else:
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY environment variable must be set when DJANGO_DEBUG is not '1'."
+    )
+
+_default_hosts = "localhost,127.0.0.1,testserver" if (DEBUG or RUNNING_TESTS) else "localhost,127.0.0.1"
 ALLOWED_HOSTS = [
     host.strip()
-    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,testserver").split(",")
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", _default_hosts).split(",")
     if host.strip()
 ]
-RENDER_EXTERNAL_HOSTNAME = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
-if RENDER_EXTERNAL_HOSTNAME:
+RENDER_EXTERNAL_HOSTNAME = (os.environ.get("RENDER_EXTERNAL_HOSTNAME") or "").strip()
+if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+CUSTOM_DOMAIN = (os.environ.get("DJANGO_CUSTOM_DOMAIN") or "").strip().lower()
+if CUSTOM_DOMAIN:
+    for host in (CUSTOM_DOMAIN, f"www.{CUSTOM_DOMAIN}" if not CUSTOM_DOMAIN.startswith("www.") else ""):
+        if host and host not in ALLOWED_HOSTS:
+            ALLOWED_HOSTS.append(host)
 
 
 # Application definition
@@ -168,14 +188,32 @@ CSRF_TRUSTED_ORIGINS = [
     if origin.strip()
 ]
 if RENDER_EXTERNAL_HOSTNAME:
-    CSRF_TRUSTED_ORIGINS.append(f"https://{RENDER_EXTERNAL_HOSTNAME}")
+    render_origin = f"https://{RENDER_EXTERNAL_HOSTNAME}"
+    if render_origin not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(render_origin)
+if CUSTOM_DOMAIN:
+    for host in (CUSTOM_DOMAIN, f"www.{CUSTOM_DOMAIN}" if not CUSTOM_DOMAIN.startswith("www.") else ""):
+        origin = f"https://{host}"
+        if host and origin not in CSRF_TRUSTED_ORIGINS:
+            CSRF_TRUSTED_ORIGINS.append(origin)
 
-if not DEBUG:
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+
+if not DEBUG and not RUNNING_TESTS:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "1") == "1"
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = int(os.environ.get("DJANGO_SECURE_HSTS_SECONDS", "3600"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = (
+        os.environ.get("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS", "0") == "1"
+    )
+    SECURE_HSTS_PRELOAD = os.environ.get("DJANGO_SECURE_HSTS_PRELOAD", "0") == "1"
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
@@ -185,3 +223,38 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "home"
 LOGOUT_REDIRECT_URL = "home"
+
+# Structured console logging for Render / container log capture (no secrets logged).
+LOG_LEVEL = os.environ.get("DJANGO_LOG_LEVEL", "INFO").upper()
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "standard": {
+            "format": "[{asctime}] {levelname} {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "standard",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": LOG_LEVEL,
+    },
+    "loggers": {
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR" if not DEBUG else "INFO",
+            "propagate": False,
+        },
+        "store": {
+            "handlers": ["console"],
+            "level": LOG_LEVEL,
+            "propagate": False,
+        },
+    },
+}

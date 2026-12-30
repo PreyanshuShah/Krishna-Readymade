@@ -6,16 +6,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="csrf-token" content="{{ csrf_token }}">
 <title>Krishna Readymade – Style That Defines You</title>
+{% include "components/_seo.html" with og_title="Krishna Readymade – Style That Defines You" meta_description="Shop trendy, affordable t-shirts, shirts, jeans, and jackets from Krishna Readymade across Nepal with Cash on Delivery." %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "ClothingStore",
+  "name": "Krishna Readymade",
+  "url": "{{ request.scheme }}://{{ request.get_host }}/",
+  "telephone": "+977-9842169807",
+  "sameAs": ["https://www.instagram.com/kris_hnareadymade/"]
+}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'css/index.css' %}?v=20">
+<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/mobile.css' %}?v=1">
 <script>
   if (sessionStorage.getItem("krishnaHomeIntroShown") === "true") {
     document.documentElement.classList.add("skip-home-loader");
   }
 </script>
 </head>
-<body data-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}" data-login-url="{% url 'login' %}">
+<body class="has-custom-cursor" data-authenticated="{{ request.user.is_authenticated|yesno:'true,false' }}" data-login-url="{% url 'login' %}">
 
 <div class="cursor" id="cursor"></div>
 <div class="cursor-follower" id="cursorFollower"></div>
@@ -112,11 +125,16 @@
     </div>
   </div>
   <div class="hero-model-frame">
-    <img
-      class="hero-look-image"
-      src="{% static 'images/homepage-collection.png' %}"
-      alt="Krishna Readymade shirts, t-shirts, shoes, and accessories"
-    >
+    <picture>
+      <source srcset="{% static 'images/homepage-collection.webp' %}" type="image/webp">
+      <img
+        class="hero-look-image"
+        src="{% static 'images/homepage-collection.png' %}"
+        alt="Krishna Readymade shirts, t-shirts, shoes, and accessories"
+        fetchpriority="high"
+        decoding="async"
+      >
+    </picture>
   </div>
   <div class="hero-corner-tag">KRISHNA COLLECTION · SS25</div>
   <div class="hero-scroll">
@@ -148,38 +166,16 @@
     <h2 class="section-title">OUR <em>COLLECTIONS</em></h2>
   </div>
   <div class="cat-grid reveal">
-    <div class="cat-card" data-filter="shirts">
-      <div class="cat-bg"><div class="cat-bg-inner cat-bg-1"><span class="cat-icon">👔</span></div></div>
+    {% for category in categories %}
+    <div class="cat-card" data-filter="{{ category.value }}">
+      <div class="cat-bg"><div class="cat-bg-inner {{ category.background }}"><span class="cat-icon">{{ category.icon }}</span></div></div>
       <div class="cat-overlay">
-        <div class="cat-name">SHIRTS</div>
-        <div class="cat-count">24 STYLES</div>
+        <div class="cat-name">{{ category.label }}</div>
+        <div class="cat-count">{{ category.count }} STYLE{{ category.count|pluralize }}</div>
       </div>
       <div class="cat-arrow">→</div>
     </div>
-    <div class="cat-card" data-filter="tshirts">
-      <div class="cat-bg"><div class="cat-bg-inner cat-bg-2"><span class="cat-icon">👕</span></div></div>
-      <div class="cat-overlay">
-        <div class="cat-name">T-SHIRTS</div>
-        <div class="cat-count">36 STYLES</div>
-      </div>
-      <div class="cat-arrow">→</div>
-    </div>
-    <div class="cat-card" data-filter="jeans">
-      <div class="cat-bg"><div class="cat-bg-inner cat-bg-3"><span class="cat-icon">👖</span></div></div>
-      <div class="cat-overlay">
-        <div class="cat-name">JEANS</div>
-        <div class="cat-count">18 STYLES</div>
-      </div>
-      <div class="cat-arrow">→</div>
-    </div>
-    <div class="cat-card" data-filter="jackets">
-      <div class="cat-bg"><div class="cat-bg-inner cat-bg-4"><span class="cat-icon">🧥</span></div></div>
-      <div class="cat-overlay">
-        <div class="cat-name">JACKETS</div>
-        <div class="cat-count">12 STYLES</div>
-      </div>
-      <div class="cat-arrow">→</div>
-    </div>
+    {% endfor %}
   </div>
 </section>
 
@@ -197,10 +193,11 @@
     <button class="filter-btn" data-filter-btn data-category="jeans">JEANS</button>
     <button class="filter-btn" data-filter-btn data-category="jackets">JACKETS</button>
     <span class="filter-label filter-label-spaced">SIZE:</span>
-    <button class="filter-btn">S</button>
-    <button class="filter-btn">M</button>
-    <button class="filter-btn">L</button>
-    <button class="filter-btn">XL</button>
+    <button class="filter-btn active" type="button" data-size-btn data-size="ALL">ALL</button>
+    <button class="filter-btn" type="button" data-size-btn data-size="S">S</button>
+    <button class="filter-btn" type="button" data-size-btn data-size="M">M</button>
+    <button class="filter-btn" type="button" data-size-btn data-size="L">L</button>
+    <button class="filter-btn" type="button" data-size-btn data-size="XL">XL</button>
   </div>
   <div class="product-grid reveal" id="productGrid"></div>
 </section>
@@ -211,7 +208,7 @@
     <div class="drop-frame">
       <div class="drop-frame-inner{% if drop.image_url %} has-image{% endif %}">
         {% if drop.image_url %}
-        <img class="drop-image" src="{{ drop.image_url }}" alt="{{ drop.title|striptags }}">
+        <img class="drop-image" src="{{ drop.image_url }}" alt="{{ drop.title|striptags }}" loading="lazy" decoding="async">
         {% else %}
         <div class="drop-pattern"></div>
         <div class="drop-number">{{ drop.visual_number }}</div>
@@ -304,7 +301,9 @@
 {% include "components/_footer.html" %}
 
 <script id="productsData" type="application/json">{{ products_json|default:"[]"|safe }}</script>
+<script id="wishlistIdsData" type="application/json">{{ wishlist_ids_json|default:"[]"|safe }}</script>
+<script src="{% static 'js/mobile-nav.js' %}?v=1" defer></script>
 <script src="{% static 'js/components/product-card.js' %}?v=2" defer></script>
-<script src="{% static 'js/index.js' %}?v=14" defer></script>
+<script src="{% static 'js/index.js' %}?v=15" defer></script>
 </body>
 </html>

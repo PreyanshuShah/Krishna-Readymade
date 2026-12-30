@@ -1,0 +1,182 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="{{ csrf_token }}">
+<title>Checkout | Krishna Readymade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/shop.css' %}?v=12">
+<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'css/mobile.css' %}?v=1">
+</head>
+<body>
+{% include "components/_header.html" with nav_scrolled=True header_variant="cart" %}
+
+<main class="commerce-page">
+  <section class="commerce-head">
+    <p class="section-label">Secure Checkout</p>
+    <h1>Checkout</h1>
+    <p>Enter your delivery details across Nepal. Prices and stock are verified securely on our server.</p>
+  </section>
+
+  {% if form.non_field_errors %}
+  <div class="flash-messages">
+    {% for error in form.non_field_errors %}
+    <div class="flash-msg error">{{ error }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if has_stock_issue %}
+  <div class="flash-messages">
+    <div class="flash-msg error">One or more items in your cart are unavailable or exceed available stock. Please update your <a href="{% url 'cart' %}">cart</a> before placing the order.</div>
+  </div>
+  {% endif %}
+
+  <div class="checkout-grid">
+    <form method="post" class="checkout-card" id="checkoutForm" novalidate>
+      {% csrf_token %}
+      {{ form.idempotency_key }}
+
+      <div class="checkout-section">
+        <h2>Customer Information</h2>
+        <div class="form-grid-2">
+          <div class="checkout-field">
+            <label for="{{ form.full_name.id_for_label }}">{{ form.full_name.label }} *</label>
+            {{ form.full_name }}
+            {% if form.full_name.errors %}<span class="field-error-text">{{ form.full_name.errors|striptags }}</span>{% endif %}
+          </div>
+          <div class="checkout-field">
+            <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }} *</label>
+            {{ form.phone }}
+            {% if form.phone.errors %}<span class="field-error-text">{{ form.phone.errors|striptags }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="checkout-field">
+          <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+          {{ form.email }}
+          {% if form.email.errors %}<span class="field-error-text">{{ form.email.errors|striptags }}</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="checkout-section">
+        <h2>Delivery Address (Nepal)</h2>
+        <div class="form-grid-2">
+          <div class="checkout-field">
+            <label for="{{ form.province.id_for_label }}">{{ form.province.label }} *</label>
+            {{ form.province }}
+            {% if form.province.errors %}<span class="field-error-text">{{ form.province.errors|striptags }}</span>{% endif %}
+          </div>
+          <div class="checkout-field">
+            <label for="{{ form.district.id_for_label }}">{{ form.district.label }} *</label>
+            {{ form.district }}
+            {% if form.district.errors %}<span class="field-error-text">{{ form.district.errors|striptags }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="checkout-field">
+            <label for="{{ form.municipality.id_for_label }}">{{ form.municipality.label }} *</label>
+            {{ form.municipality }}
+            {% if form.municipality.errors %}<span class="field-error-text">{{ form.municipality.errors|striptags }}</span>{% endif %}
+          </div>
+          <div class="checkout-field">
+            <label for="{{ form.ward_number.id_for_label }}">{{ form.ward_number.label }} *</label>
+            {{ form.ward_number }}
+            {% if form.ward_number.errors %}<span class="field-error-text">{{ form.ward_number.errors|striptags }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="checkout-field">
+          <label for="{{ form.street_address.id_for_label }}">{{ form.street_address.label }} *</label>
+          {{ form.street_address }}
+          {% if form.street_address.errors %}<span class="field-error-text">{{ form.street_address.errors|striptags }}</span>{% endif %}
+        </div>
+        <div class="checkout-field">
+          <label for="{{ form.notes.id_for_label }}">{{ form.notes.label }}</label>
+          {{ form.notes }}
+          {% if form.notes.errors %}<span class="field-error-text">{{ form.notes.errors|striptags }}</span>{% endif %}
+        </div>
+      </div>
+
+      <div class="checkout-section">
+        <h2>Payment Method</h2>
+        <div class="payment-options">
+          <label class="payment-option active">
+            <input type="radio" name="payment_method" value="cod" checked>
+            <div class="payment-option-body">
+              <strong>Cash on Delivery (COD)</strong>
+              <span>Pay in cash when your order arrives at your doorstep.</span>
+            </div>
+          </label>
+          <div class="payment-option disabled" aria-disabled="true">
+            <input type="radio" name="payment_method" value="esewa" disabled>
+            <div class="payment-option-body">
+              <strong>eSewa</strong>
+              <span>Online wallet payment (integration in progress).</span>
+            </div>
+            <span class="coming-soon-pill">Coming Soon</span>
+          </div>
+          <div class="payment-option disabled" aria-disabled="true">
+            <input type="radio" name="payment_method" value="khalti" disabled>
+            <div class="payment-option-body">
+              <strong>Khalti</strong>
+              <span>Online wallet payment (integration in progress).</span>
+            </div>
+            <span class="coming-soon-pill">Coming Soon</span>
+          </div>
+        </div>
+        {% if form.payment_method.errors %}<span class="field-error-text">{{ form.payment_method.errors|striptags }}</span>{% endif %}
+      </div>
+
+      <button class="place-order-btn" type="submit" id="placeOrderBtn"{% if has_stock_issue %} disabled{% endif %}>
+        Place Order · NPR {{ total }}
+      </button>
+    </form>
+
+    <aside class="checkout-summary">
+      <p class="section-label">Order Summary</p>
+      <div class="summary-items">
+        {% for item in items %}
+        <div class="summary-item">
+          <div>
+            <div class="summary-item-name">{{ item.product.name }}</div>
+            <div class="summary-item-meta">Size {{ item.size }} · Qty {{ item.quantity }}</div>
+            {% if item.stock_error %}<div class="stock-alert-inline">{{ item.stock_error }}</div>{% endif %}
+          </div>
+          <div class="summary-item-price">NPR {{ item.line_total }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="summary-line">
+        <span>Subtotal ({{ item_count }} item{{ item_count|pluralize }})</span>
+        <strong>NPR {{ subtotal }}</strong>
+      </div>
+      <div class="summary-line">
+        <span>Delivery</span>
+        <strong>{% if shipping_fee == 0 %}Free{% else %}NPR {{ shipping_fee }}{% endif %}</strong>
+      </div>
+      <div class="summary-line total-line">
+        <span>Total</span>
+        <strong>NPR {{ total }}</strong>
+      </div>
+      <a class="continue-shopping-link" href="{% url 'cart' %}">Edit Cart</a>
+    </aside>
+  </div>
+</main>
+
+{% include "components/_footer.html" %}
+<script src="{% static 'js/mobile-nav.js' %}?v=1" defer></script>
+<script>
+  const checkoutForm = document.getElementById("checkoutForm");
+  const placeOrderBtn = document.getElementById("placeOrderBtn");
+  if (checkoutForm && placeOrderBtn) {
+    checkoutForm.addEventListener("submit", () => {
+      placeOrderBtn.disabled = true;
+      placeOrderBtn.textContent = "Placing Order...";
+    });
+  }
+</script>
+</body>
+</html>

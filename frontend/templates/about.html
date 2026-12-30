@@ -5,9 +5,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>About | Krishna Readymade</title>
+{% include "components/_seo.html" with og_title="About Us | Krishna Readymade" meta_description="Learn more about Krishna Readymade — quality, trendy, and affordable clothing in Nepal." %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'css/about.css' %}?v=6">
+<link rel="stylesheet" href="{% static 'css/mobile.css' %}?v=1">
 </head>
 <body>
 
@@ -38,6 +40,7 @@
 
 {% include "components/_footer.html" %}
 
+<script src="{% static 'js/mobile-nav.js' %}?v=1" defer></script>
 <script src="{% static 'js/about.js' %}" defer></script>
 </body>
 </html>

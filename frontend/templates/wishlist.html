@@ -1,0 +1,85 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Wishlist | Krishna Readymade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/shop.css' %}?v=12">
+<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/mobile.css' %}?v=1">
+</head>
+<body>
+{% include "components/_header.html" with nav_scrolled=True header_variant="cart_link" %}
+
+<main class="commerce-page">
+  <section class="commerce-head">
+    <p class="section-label">Saved Items</p>
+    <h1>My Wishlist</h1>
+    <p>Save your favorite styles and move them to your cart whenever you are ready.</p>
+  </section>
+
+  {% if messages %}
+  <div class="flash-messages">
+    {% for message in messages %}
+    <div class="flash-msg {{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if items %}
+  <section class="wishlist-grid">
+    {% for item in items %}
+    <article class="wishlist-card">
+      <a class="wishlist-media" href="{% url 'product_detail' item.product.slug %}">
+        {% if item.product.image_url %}
+        <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}" loading="lazy" decoding="async">
+        {% else %}
+        <span>{{ item.product.icon }}</span>
+        {% endif %}
+      </a>
+      <div class="wishlist-body">
+        <p class="cart-line-category">{{ item.product.get_category_display }}</p>
+        <h2><a href="{% url 'product_detail' item.product.slug %}">{{ item.product.name }}</a></h2>
+        <div class="modal-price" style="font-size: 1.35rem; margin-bottom: 8px;">NPR {{ item.product.price }}</div>
+        {% if not item.product.is_active %}
+        <div class="stock-alert">No longer available</div>
+        {% elif item.total_stock < 1 %}
+        <div class="stock-alert">Currently out of stock</div>
+        {% else %}
+        <div class="detail-stock-note">{{ item.total_stock }} in stock across available sizes</div>
+        <form method="post" action="{% url 'wishlist_move_to_cart' item.product.id %}" class="wishlist-move-form">
+          {% csrf_token %}
+          <select name="size" aria-label="Select size for {{ item.product.name }}">
+            {% for opt in item.size_options %}
+            <option value="{{ opt.size }}"{% if opt.size == item.first_available %} selected{% endif %}{% if opt.stock < 1 %} disabled{% endif %}>
+              {{ opt.size }}{% if opt.stock < 1 %} (Out of stock){% else %} ({{ opt.stock }} left){% endif %}
+            </option>
+            {% endfor %}
+          </select>
+          <button class="place-order-btn" style="margin-top: 0; min-height: 44px;" type="submit">Move to Cart</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'wishlist_remove' item.product.id %}" style="margin-top: 10px;">
+          {% csrf_token %}
+          <button class="cart-remove-btn" style="width: 100%; min-height: 42px;" type="submit">Remove</button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+  {% else %}
+  <section class="order-card" style="text-align: center; padding: 48px 24px;">
+    <h2>Your Wishlist Is Empty</h2>
+    <p style="color: #676b79; margin-bottom: 20px;">Tap the heart icon on any product to save it here.</p>
+    <a class="btn-primary" href="{% url 'shop' %}">Explore Shop</a>
+  </section>
+  {% endif %}
+</main>
+
+{% include "components/_footer.html" %}
+<script src="{% static 'js/mobile-nav.js' %}?v=1" defer></script>
+</body>
+</html>

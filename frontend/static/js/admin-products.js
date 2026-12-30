@@ -11,9 +11,11 @@ const productId = document.getElementById("productId");
 const fields = {
   name: document.getElementById("nameInput"),
   slug: document.getElementById("slugInput"),
+  description: document.getElementById("descriptionInput"),
   category: document.getElementById("categoryInput"),
   badge: document.getElementById("badgeInput"),
   price: document.getElementById("priceInput"),
+  oldPrice: document.getElementById("oldPriceInput"),
   icon: document.getElementById("iconInput"),
   emoji: document.getElementById("emojiInput"),
   bg: document.getElementById("bgInput"),
@@ -23,6 +25,8 @@ const fields = {
   image: document.getElementById("imageInput"),
   isActive: document.getElementById("activeInput")
 };
+const sizeStocksContainer = document.getElementById("sizeStocksContainer");
+const sizeStocksInput = document.getElementById("sizeStocksInput");
 const imagePreview = document.getElementById("imagePreview");
 const dropForm = document.getElementById("newDropForm");
 const dropFormErrors = document.getElementById("dropFormErrors");
@@ -92,7 +96,7 @@ function setErrors(errors) {
     formErrors.textContent = errors;
   } else {
     formErrors.innerHTML = Object.entries(errors)
-      .map(([field, message]) => `<div>${field}: ${message}</div>`)
+      .map(([field, message]) => `<div>${escapeHtml(field)}: ${escapeHtml(message)}</div>`)
       .join("");
   }
   formErrors.hidden = false;
@@ -107,13 +111,12 @@ function setDropErrors(errors) {
     dropFormErrors.textContent = "";
     return;
   }
-  
 
   if (typeof errors === "string") {
     dropFormErrors.textContent = errors;
   } else {
     dropFormErrors.innerHTML = Object.entries(errors)
-      .map(([field, message]) => `<div>${field}: ${message}</div>`)
+      .map(([field, message]) => `<div>${escapeHtml(field)}: ${escapeHtml(message)}</div>`)
       .join("");
   }
   dropFormErrors.hidden = false;
@@ -196,9 +199,32 @@ function escapeHtml(value) {
     .replace(/'/g, "&#039;");
 }
 
+function safeImageSrc(value, allowBlob = false) {
+  const raw = String(value ?? "").trim();
+  if (!raw) {
+    return "";
+  }
+  if (raw.startsWith("/") && !raw.startsWith("//")) {
+    return raw;
+  }
+  if (allowBlob && raw.startsWith("blob:")) {
+    return raw;
+  }
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return raw;
+    }
+  } catch (_error) {
+    return "";
+  }
+  return "";
+}
+
 function renderProductMedia(product) {
-  if (product.image_url) {
-    return `<img class="product-thumb" src="${escapeHtml(product.image_url)}" alt="${escapeHtml(product.name)}">`;
+  const safeUrl = safeImageSrc(product.image_url);
+  if (safeUrl) {
+    return `<img class="product-thumb" src="${escapeHtml(safeUrl)}" alt="${escapeHtml(product.name)}">`;
   }
   return `<div class="product-icon">${escapeHtml(product.icon || "T")}</div>`;
 }
@@ -207,13 +233,14 @@ function setImagePreview(src, alt = "Product image") {
   if (!imagePreview) {
     return;
   }
-  if (!src) {
+  const safeUrl = safeImageSrc(src, true);
+  if (!safeUrl) {
     imagePreview.hidden = true;
     imagePreview.innerHTML = "";
     return;
   }
 
-  imagePreview.innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}">`;
+  imagePreview.innerHTML = `<img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(alt)}">`;
   imagePreview.hidden = false;
 }
 
@@ -221,13 +248,14 @@ function setDropImagePreview(src, alt = "New drop image") {
   if (!dropImagePreview) {
     return;
   }
-  if (!src) {
+  const safeUrl = safeImageSrc(src, true);
+  if (!safeUrl) {
     dropImagePreview.hidden = true;
     dropImagePreview.innerHTML = "";
     return;
   }
 
-  dropImagePreview.innerHTML = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}">`;
+  dropImagePreview.innerHTML = `<img src="${escapeHtml(safeUrl)}" alt="${escapeHtml(alt)}">`;
   dropImagePreview.hidden = false;
 }
 
@@ -256,10 +284,10 @@ function renderRows() {
       <td>
         <div class="row-actions">
           <a class="secondary-btn row-link-btn" href="${productEditUrl(product.id)}">Edit</a>
-          <button class="secondary-btn" type="button" data-action="toggle" data-id="${product.id}">
+          <button class="secondary-btn" type="button" data-action="toggle" data-id="${escapeHtml(product.id)}">
             ${product.is_active ? "Hide" : "Show"}
           </button>
-          <button class="danger-btn" type="button" data-action="delete" data-id="${product.id}">Delete</button>
+          <button class="danger-btn" type="button" data-action="delete" data-id="${escapeHtml(product.id)}">Delete</button>
         </div>
       </td>
     </tr>
@@ -313,12 +341,51 @@ async function loadNewDrop() {
   }
 }
 
+function parseSizesInput() {
+  if (!fields.sizes) {
+    return [];
+  }
+  return fields.sizes.value
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function renderSizeStockInputs(stockMap = {}) {
+  if (!sizeStocksContainer) {
+    return;
+  }
+  const sizes = parseSizesInput();
+  sizeStocksContainer.innerHTML = sizes.map((size) => {
+    const qty = Object.prototype.hasOwnProperty.call(stockMap, size) ? stockMap[size] : 10;
+    return `
+      <label>
+        Stock (${escapeHtml(size)})
+        <input type="number" min="0" step="1" data-size-stock="${escapeHtml(size)}" value="${escapeHtml(qty)}">
+      </label>
+    `;
+  }).join("");
+}
+
+function collectSizeStocks() {
+  if (!sizeStocksContainer) {
+    return {};
+  }
+  const result = {};
+  sizeStocksContainer.querySelectorAll("[data-size-stock]").forEach((input) => {
+    result[input.dataset.sizeStock] = Math.max(0, Number(input.value || 0));
+  });
+  return result;
+}
+
 function clearForm() {
   if (!form) {
     return;
   }
   productId.value = "";
   form.reset();
+  if (fields.description) fields.description.value = "";
+  if (fields.oldPrice) fields.oldPrice.value = "";
   fields.category.value = "tshirts";
   fields.badge.value = "";
   fields.icon.value = "T";
@@ -329,6 +396,7 @@ function clearForm() {
   fields.stockStatus.value = "In stock";
   fields.image.value = "";
   fields.isActive.checked = true;
+  renderSizeStockInputs({});
   formTitle.textContent = "New Product";
   setImagePreview("");
   setErrors(null);
@@ -372,15 +440,18 @@ async function loadProductForForm() {
     const product = await requestJson(`${apiBase}${productId.value}/`);
     fields.name.value = product.name || "";
     fields.slug.value = product.slug || "";
+    if (fields.description) fields.description.value = product.description || "";
     fields.category.value = product.category || "tshirts";
     fields.badge.value = product.badge || "";
     fields.price.value = product.price || 0;
+    if (fields.oldPrice) fields.oldPrice.value = product.old_price && product.old_price !== product.price ? product.old_price : "";
     fields.icon.value = product.icon || "T";
     fields.emoji.value = product.emoji || "K";
     fields.bg.value = product.bg || "p-bg-1";
     fields.sizes.value = Array.isArray(product.sizes) ? product.sizes.join(",") : product.sizes || "XS,S,M,L,XL,XXL";
     fields.colors.value = Array.isArray(product.colors) ? product.colors.join(",") : product.colors || "Black,White,Navy";
     fields.stockStatus.value = product.stock_status || "In stock";
+    renderSizeStockInputs(product.size_stocks || {});
     fields.image.value = "";
     fields.isActive.checked = Boolean(product.is_active);
     if (formTitle) {
@@ -414,13 +485,18 @@ function getFormData() {
   const formData = new FormData(form);
   formData.set("name", fields.name.value.trim());
   formData.set("slug", fields.slug.value.trim());
+  if (fields.description) formData.set("description", fields.description.value.trim());
   formData.set("price", fields.price.value);
+  if (fields.oldPrice) formData.set("old_price", fields.oldPrice.value.trim());
   formData.set("icon", fields.icon.value.trim() || "T");
   formData.set("emoji", fields.emoji.value.trim() || "K");
   formData.set("sizes", fields.sizes.value.trim() || "XS,S,M,L,XL,XXL");
   formData.set("colors", fields.colors.value.trim() || "Black,White,Navy");
   formData.set("stock_status", fields.stockStatus.value.trim() || "In stock");
   formData.set("is_active", fields.isActive.checked ? "1" : "0");
+  if (sizeStocksInput) {
+    formData.set("size_stocks", JSON.stringify(collectSizeStocks()));
+  }
   return formData;
 }
 
@@ -580,6 +656,15 @@ Object.values(filters).filter(Boolean).forEach((field) => {
   field.addEventListener("input", loadProducts);
   field.addEventListener("change", loadProducts);
 });
+
+if (fields.sizes && sizeStocksContainer) {
+  fields.sizes.addEventListener("change", () => {
+    renderSizeStockInputs(collectSizeStocks());
+  });
+  if (!productId || !productId.value) {
+    renderSizeStockInputs({});
+  }
+}
 
 loadProducts();
 loadNewDrop();

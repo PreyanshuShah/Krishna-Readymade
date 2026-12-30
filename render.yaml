@@ -4,7 +4,8 @@ services:
     env: python
     plan: free
     buildCommand: ./build.sh
-    startCommand: gunicorn --chdir backend krishna_backend.wsgi:application
+    startCommand: gunicorn --chdir backend krishna_backend.wsgi:application --workers 2 --timeout 60
+    healthCheckPath: /health/
     envVars:
       - key: DJANGO_DEBUG
         value: "0"
@@ -14,14 +15,29 @@ services:
         fromDatabase:
           name: krishna-readymade-db
           property: connectionString
+      - key: DJANGO_ALLOWED_HOSTS
+        sync: false
+      - key: DJANGO_CSRF_TRUSTED_ORIGINS
+        sync: false
+      - key: DJANGO_CUSTOM_DOMAIN
+        sync: false
       - key: DJANGO_SERVE_MEDIA
         value: "1"
+      - key: DJANGO_LOG_LEVEL
+        value: "INFO"
       - key: DJANGO_SUPERUSER_USERNAME
         value: admin
       - key: DJANGO_SUPERUSER_EMAIL
-        value: preyanshushah@gmail.com
+        sync: false
       - key: DJANGO_SUPERUSER_PASSWORD
         sync: false
+    # NOTE: Render free tier does not support persistent disks.
+    # For production with permanent uploaded product images, upgrade to Starter plan
+    # and uncomment below (plus set DJANGO_MEDIA_ROOT=/var/data/media), or move to S3/Cloudinary:
+    # disk:
+    #   name: krishna-media
+    #   mountPath: /var/data
+    #   sizeGB: 1
 
 databases:
   - name: krishna-readymade-db

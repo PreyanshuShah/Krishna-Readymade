@@ -762,4 +762,73 @@ input[type="file"] {
   .section-card {
     border-radius: var(--radius-md);
   }
+
+  .section-card {
+    padding: 16px;
+  }
+
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .primary-btn,
+  .secondary-btn,
+  .danger-btn,
+  .link-btn {
+    min-height: 42px;
+  }
+
+  .sidenav {
+    gap: 10px;
+    padding: 12px 14px;
+    position: static;
+  }
+
+  .sidenav-brand {
+    font-size: 1.15rem;
+  }
+
+  .product-status-strip {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .form-footer {
+    display: grid;
+    gap: 10px;
+  }
+
+  .form-footer .primary-btn,
+  .form-footer .secondary-btn,
+  .form-footer .link-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 380px) {
+  .admin-shell {
+    padding: 10px;
+  }
+
+  .section-card {
+    padding: 12px;
+  }
+
+  h1 {
+    font-size: 1.55rem;
+  }
 }

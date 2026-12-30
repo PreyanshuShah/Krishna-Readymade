@@ -1,55 +1,76 @@
-# Deployment
+# Production Deployment Guide (Render)
 
-This is a Django app, so deploy it as a Python web service rather than a static site.
+Krishna Readymade is a Django 5.2 LTS application backed by PostgreSQL and served via Gunicorn + WhiteNoise.
 
-## Render
+> **Important:** Do not deploy automatically or change DNS without explicit approval. Make sure all `[Owner confirmation required: ...]` placeholders on policy/contact pages are finalized before opening to real customers.
 
-1. Push this repository to GitHub.
-2. Create a PostgreSQL database on Render.
-3. Create a Render Web Service connected to the repository.
-4. Use these settings:
-   - Build Command: `./build.sh`
-   - Start Command: `gunicorn --chdir backend krishna_backend.wsgi:application`
-5. Add these environment variables:
-   - `DJANGO_DEBUG=0`
-   - `DJANGO_SECRET_KEY=<generate a long random secret>`
-   - `DJANGO_ALLOWED_HOSTS=<your-service>.onrender.com,yourdomain.com`
-   - `DJANGO_CSRF_TRUSTED_ORIGINS=https://<your-service>.onrender.com,https://yourdomain.com`
-   - `DATABASE_URL=<your Render PostgreSQL internal database URL>`
+## 1. Render Service Setup
 
-## Uploaded Images
+1. Ensure your repository is pushed to GitHub **without** `.env`, `backend/db.sqlite3`, or personal untracked documents (`Documents.PNG`, `P0190998.pdf`, `krishna_readymade_domain_request.png`).
+2. Create a **Render PostgreSQL** database (recommended Starter plan for production backups).
+3. Create a **Render Web Service** (or use `render.yaml` Blueprint):
+   - **Runtime:** Python (`python-3.12.8` from `runtime.txt`)
+   - **Build Command:** `./build.sh`
+   - **Start Command:** `gunicorn --chdir backend krishna_backend.wsgi:application --workers 2 --timeout 60`
+   - **Health Check Path:** `/health/`
 
-Product and drop images are stored in `backend/media/` locally. On most app hosts, local files are not permanent unless you attach persistent storage.
+## 2. Required Environment Variables
 
-This project enables `DJANGO_SERVE_MEDIA=1` on Render so demo uploads can be served by Django. This is acceptable for a small demo, but it is not the right long-term production setup for a real store.
+| Variable | Value / Notes |
+| :--- | :--- |
+| `DJANGO_DEBUG` | `0` (production fail-closed default) |
+| `DJANGO_SECRET_KEY` | Long random 50+ char value (never `django-insecure-...`) |
+| `DATABASE_URL` | Render PostgreSQL internal connection string |
+| `DJANGO_ALLOWED_HOSTS` | `<service>.onrender.com,yourdomain.com,www.yourdomain.com` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://<service>.onrender.com,https://yourdomain.com,https://www.yourdomain.com` |
+| `DJANGO_CUSTOM_DOMAIN` | Optional: `yourdomain.com` (auto-adds apex + `www` to allowed hosts & CSRF origins) |
+| `DJANGO_SERVE_MEDIA` | `1` when serving uploads directly from Django / persistent disk |
+| `DJANGO_MEDIA_ROOT` | `/var/data/media` when using a Render Persistent Disk |
+| `DJANGO_LOG_LEVEL` | `INFO` (or `WARNING`) |
+| `DJANGO_SECURE_SSL_REDIRECT` | `1` |
+| `DJANGO_SECURE_HSTS_SECONDS` | `3600` initially; raise to `31536000` once HTTPS is fully verified |
+| `DJANGO_SUPERUSER_USERNAME` | e.g. `admin` |
+| `DJANGO_SUPERUSER_EMAIL` | Your admin email (do not hardcode personal email in git) |
+| `DJANGO_SUPERUSER_PASSWORD` | Strong private password (set in Render dashboard only) |
 
-For Render, attach a persistent disk if you want admin-uploaded images to survive deploys, then set:
+> If `DJANGO_SUPERUSER_PASSWORD` is left blank, `ensure_admin` safely skips without promoting any existing user.
 
-```bash
-DJANGO_MEDIA_ROOT=/path/to/persistent/media
-```
+## 3. Persistent Media Storage (CRITICAL)
 
-For a production store with frequent image uploads, object storage such as S3, Cloudinary, or another media host is usually a better long-term choice.
+Render's **free plan** uses an ephemeral filesystem — uploaded product images are wiped on every redeploy or restart.
 
-## Admin Account
+Before launching with real product uploads, pick one of:
+- **Option A — Render Persistent Disk (Starter plan+):**
+  1. Attach a persistent disk mounted at `/var/data` (1 GB+ to start).
+  2. Set `DJANGO_MEDIA_ROOT=/var/data/media` and `DJANGO_SERVE_MEDIA=1`.
+  3. Copy initial media assets if needed.
+- **Option B — Object Storage (Recommended long-term):** S3, Cloudflare R2, or Cloudinary via `django-storages`.
 
-Set these environment variables in Render before deploying if you want the build to create or reset the admin account automatically:
+## 4. Custom Domain & DNS Instructions
 
-```bash
-DJANGO_SUPERUSER_USERNAME=admin
-DJANGO_SUPERUSER_EMAIL=preyanshushah@gmail.com
-DJANGO_SUPERUSER_PASSWORD=<your private password>
-```
+Once your Render Web Service is live and passing `/health/`:
 
-The build runs `python backend/manage.py ensure_admin` after migrations.
+1. In Render → Service → **Settings → Custom Domains**, add:
+   - `yourdomain.com` (apex/root)
+   - `www.yourdomain.com`
+2. Configure these DNS records at your registrar (e.g., Mercantile / `.com.np` DNS manager or Cloudflare):
+   - **Apex (`@`):** `A` record pointing to Render's provided IP address (typically shown in Render Custom Domains UI).
+   - **Subdomain (`www`):** `CNAME` record pointing to `<your-service>.onrender.com`.
+3. Wait for DNS propagation and verify Render automatically provisions the TLS/SSL certificate.
+4. Confirm `DJANGO_CUSTOM_DOMAIN`, `DJANGO_ALLOWED_HOSTS`, and `DJANGO_CSRF_TRUSTED_ORIGINS` match your final domain.
+5. Verify HTTPS redirect works (`http://yourdomain.com` → `https://yourdomain.com`) and test a CSRF-protected form (`POST /login/`, checkout).
 
-Alternatively, after the site is deployed, open the host shell and run `python backend/manage.py createsuperuser`.
-
-## Local Production Check
+## 5. Pre-Launch Verification Commands
 
 ```bash
 DJANGO_DEBUG=0 \
-DJANGO_SECRET_KEY=replace-with-a-long-random-secret \
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1 \
+DJANGO_SECRET_KEY="<set-in-env-only>" \
+DJANGO_ALLOWED_HOSTS="yourdomain.com,www.yourdomain.com" \
 python backend/manage.py check --deploy
 ```
+
+Check live endpoints after deploy:
+- `GET /health/` → `{"status": "ok", "database": "ok"}` (`200`)
+- `GET /robots.txt` → valid robots rules + sitemap URL
+- `GET /sitemap.xml` → valid XML with public pages & active products
+- Complete one real test COD order, verify stock deduction, update status in `/dashboard/orders/`, cancel test order, and confirm stock restored.

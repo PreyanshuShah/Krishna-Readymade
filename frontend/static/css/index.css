@@ -304,6 +304,19 @@ nav.scrolled {
   color: var(--gold);
 }
 
+.nav-logout-form {
+  display: inline;
+  margin: 0;
+}
+
+.nav-auth-btn {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font-family: inherit;
+  padding: 0;
+}
+
 .nav-icon {
   align-items: center;
   background: #ffffff;

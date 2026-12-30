@@ -94,6 +94,15 @@ function normalizeCategory(category) {
   return aliases[value] || value;
 }
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
+
 function renderProducts(filter = "all") {
   if (!productGrid) {
     return;
@@ -103,23 +112,23 @@ function renderProducts(filter = "all") {
   const filtered = normalizedFilter === "all" ? products : products.filter((product) => product.cat === normalizedFilter);
 
   productGrid.innerHTML = filtered.map((product) => `
-    <div class="product-card" data-id="${product.id}">
+    <div class="product-card" data-id="${escapeHtml(product.id)}">
       <div class="product-img">
-        <div class="product-img-inner ${product.bg} product-placeholder">
-          <span class="product-icon">${product.icon}</span>
+        <div class="product-img-inner ${escapeHtml(product.bg)} product-placeholder">
+          <span class="product-icon">${escapeHtml(product.icon)}</span>
           <span class="product-code">KR-${String(product.id).padStart(3, "0")}</span>
         </div>
-        ${product.badge ? `<div class="product-badge badge-${product.badge}">${product.badge.toUpperCase()}</div>` : ""}
-        <button class="product-wishlist ${wishlist.includes(product.id) ? "active" : ""}" data-action="toggle-wishlist" data-id="${product.id}">${wishlist.includes(product.id) ? "♥" : "♡"}</button>
-        <button class="quick-view" data-action="open-modal" data-id="${product.id}">QUICK VIEW</button>
+        ${product.badge ? `<div class="product-badge badge-${escapeHtml(product.badge)}">${escapeHtml(product.badge.toUpperCase())}</div>` : ""}
+        <button class="product-wishlist ${wishlist.includes(product.id) ? "active" : ""}" data-action="toggle-wishlist" data-id="${escapeHtml(product.id)}">${wishlist.includes(product.id) ? "♥" : "♡"}</button>
+        <button class="quick-view" data-action="open-modal" data-id="${escapeHtml(product.id)}">QUICK VIEW</button>
       </div>
       <div class="product-info">
-        <div class="product-name">${product.name}</div>
+        <div class="product-name">${escapeHtml(product.name)}</div>
         <div class="product-price-row">
           <div>
-            <span class="product-price">NPR ${product.price.toLocaleString()}</span>
+            <span class="product-price">NPR ${Number(product.price || 0).toLocaleString()}</span>
           </div>
-          <button class="add-cart-btn" data-action="add-cart" data-id="${product.id}">🛒</button>
+          <button class="add-cart-btn" data-action="add-cart" data-id="${escapeHtml(product.id)}">🛒</button>
         </div>
       </div>
     </div>
@@ -214,13 +223,13 @@ function renderCartItems() {
 
   cartBody.innerHTML = cart.map((item) => `
     <div class="cart-item">
-      <div class="cart-item-img">${item.icon}</div>
+      <div class="cart-item-img">${escapeHtml(item.icon)}</div>
       <div class="cart-item-info">
-        <div class="cart-item-name">${item.name}</div>
-        <div class="cart-item-price">NPR ${item.price.toLocaleString()} × ${item.qty}</div>
-        <div class="cart-item-size">Size: ${item.size}</div>
+        <div class="cart-item-name">${escapeHtml(item.name)}</div>
+        <div class="cart-item-price">NPR ${Number(item.price || 0).toLocaleString()} × ${Number(item.qty || 0)}</div>
+        <div class="cart-item-size">Size: ${escapeHtml(item.size)}</div>
       </div>
-      <button class="cart-item-remove" data-action="remove-cart" data-id="${item.id}" data-size="${item.size}">✕</button>
+      <button class="cart-item-remove" data-action="remove-cart" data-id="${escapeHtml(item.id)}" data-size="${escapeHtml(item.size)}">✕</button>
     </div>
   `).join("");
 }

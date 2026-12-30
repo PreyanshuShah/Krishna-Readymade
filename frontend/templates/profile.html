@@ -4,38 +4,163 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Profile | Krishna Readymade</title>
+<title>My Account | Krishna Readymade</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/auth.css' %}?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{% static 'css/shop.css' %}?v=12">
+<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=2">
+<link rel="stylesheet" href="{% static 'css/mobile.css' %}?v=1">
 </head>
 <body>
-<main class="auth-shell">
-  <section class="auth-panel profile-panel">
-    <a class="auth-brand" href="{% url 'home' %}">Krishna Readymade</a>
-    <h1>Profile</h1>
-    <p class="auth-copy">Manage your account details and continue shopping.</p>
+{% include "components/_header.html" with nav_scrolled=True header_variant="cart_link" %}
 
-    <dl class="profile-list">
-      <div>
-        <dt>Username</dt>
-        <dd>{{ request.user.username }}</dd>
-      </div>
-      <div>
-        <dt>Email</dt>
-        <dd>{{ request.user.email|default:"Not added" }}</dd>
-      </div>
-      <div>
-        <dt>Account Type</dt>
-        <dd>{% if request.user.is_staff %}Staff{% else %}Customer{% endif %}</dd>
-      </div>
-    </dl>
+<main class="commerce-page">
+  <section class="commerce-head">
+    <p class="section-label">Customer Account</p>
+    <h1>Welcome, {{ request.user.first_name|default:request.user.username }}</h1>
+    <p>Manage your contact details, saved delivery address, wishlist, and order updates.</p>
+  </section>
 
-    <div class="profile-actions">
-      <a class="auth-action" href="{% url 'shop' %}">Continue Shopping</a>
-      <a class="auth-action secondary" href="{% url 'logout' %}">Logout</a>
+  {% if messages %}
+  <div class="flash-messages">
+    {% for message in messages %}
+    <div class="flash-msg {{ message.tags }}">{{ message }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <section class="account-stats-grid">
+    <a class="account-stat-card" href="{% url 'my_orders' %}">
+      <span>My Orders</span>
+      <strong>{{ order_count }}</strong>
+    </a>
+    <a class="account-stat-card" href="{% url 'wishlist' %}">
+      <span>Wishlist</span>
+      <strong>{{ wishlist_count }}</strong>
+    </a>
+    <div class="account-stat-card">
+      <span>Unread Alerts</span>
+      <strong>{{ unread_count }}</strong>
+    </div>
+    <div class="account-stat-card">
+      <span>Account Type</span>
+      <strong>{% if request.user.is_staff %}Staff{% else %}Customer{% endif %}</strong>
     </div>
   </section>
+
+  <div class="checkout-grid">
+    <form method="post" class="checkout-card" novalidate>
+      {% csrf_token %}
+      <div class="checkout-section">
+        <h2>Profile Details</h2>
+        <div class="form-grid-2">
+          <div class="checkout-field">
+            <label for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }}</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}<span class="field-error-text">{{ form.first_name.errors|striptags }}</span>{% endif %}
+          </div>
+          <div class="checkout-field">
+            <label for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }}</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}<span class="field-error-text">{{ form.last_name.errors|striptags }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="checkout-field">
+            <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+            {{ form.email }}
+            {% if form.email.errors %}<span class="field-error-text">{{ form.email.errors|striptags }}</span>{% endif %}
+          </div>
+          <div class="checkout-field">
+            <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+            {{ form.phone }}
+            {% if form.phone.errors %}<span class="field-error-text">{{ form.phone.errors|striptags }}</span>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <div class="checkout-section">
+        <h2>Saved Delivery Address</h2>
+        <div class="form-grid-2">
+          <div class="checkout-field">
+            <label for="{{ form.province.id_for_label }}">{{ form.province.label }}</label>
+            {{ form.province }}
+            {% if form.province.errors %}<span class="field-error-text">{{ form.province.errors|striptags }}</span>{% endif %}
+          </div>
+          <div class="checkout-field">
+            <label for="{{ form.district.id_for_label }}">{{ form.district.label }}</label>
+            {{ form.district }}
+            {% if form.district.errors %}<span class="field-error-text">{{ form.district.errors|striptags }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="checkout-field">
+            <label for="{{ form.municipality.id_for_label }}">{{ form.municipality.label }}</label>
+            {{ form.municipality }}
+            {% if form.municipality.errors %}<span class="field-error-text">{{ form.municipality.errors|striptags }}</span>{% endif %}
+          </div>
+          <div class="checkout-field">
+            <label for="{{ form.ward_number.id_for_label }}">{{ form.ward_number.label }}</label>
+            {{ form.ward_number }}
+            {% if form.ward_number.errors %}<span class="field-error-text">{{ form.ward_number.errors|striptags }}</span>{% endif %}
+          </div>
+        </div>
+        <div class="checkout-field">
+          <label for="{{ form.street_address.id_for_label }}">{{ form.street_address.label }}</label>
+          {{ form.street_address }}
+          {% if form.street_address.errors %}<span class="field-error-text">{{ form.street_address.errors|striptags }}</span>{% endif %}
+        </div>
+      </div>
+
+      <button class="place-order-btn" type="submit">Save Account Details</button>
+    </form>
+
+    <aside class="checkout-summary" style="display: grid; gap: 20px;">
+      <div>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+          <p class="section-label" style="margin: 0;">Notifications</p>
+          {% if unread_count %}
+          <form method="post" action="{% url 'mark_notifications_read' %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{% url 'profile' %}">
+            <button class="link-mini-btn" type="submit">Mark all read</button>
+          </form>
+          {% endif %}
+        </div>
+        {% if notifications %}
+        <div class="notif-list">
+          {% for note in notifications %}
+          <div class="notif-item{% if not note.is_read %} unread{% endif %}">
+            <strong>{{ note.title }}</strong>
+            <p>{{ note.message }}</p>
+            <div class="notif-meta">
+              <span>{{ note.created_at|date:"M d, Y · g:i A" }}</span>
+              {% if note.order %}<a href="{% url 'order_detail' note.order.order_number %}">Track →</a>{% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p style="color: #676b79; font-size: 0.88rem;">No notifications yet. Order updates will appear here.</p>
+        {% endif %}
+      </div>
+
+      <div style="display: grid; gap: 10px;">
+        <a class="secondary-cta-btn" href="{% url 'my_orders' %}">My Orders</a>
+        <a class="secondary-cta-btn" href="{% url 'wishlist' %}">My Wishlist</a>
+        {% if request.user.is_staff %}
+        <a class="secondary-cta-btn" href="{% url 'admin_dashboard' %}">Staff Dashboard</a>
+        {% endif %}
+        <form method="post" action="{% url 'logout' %}" style="margin: 0;">
+          {% csrf_token %}
+          <button class="place-order-btn" style="background: #17181f; color: #fff; margin-top: 0;" type="submit">Logout</button>
+        </form>
+      </div>
+    </aside>
+  </div>
 </main>
+
+{% include "components/_footer.html" %}
+<script src="{% static 'js/mobile-nav.js' %}?v=1" defer></script>
 </body>
 </html>

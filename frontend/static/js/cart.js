@@ -85,7 +85,54 @@ function openOrderChannel(channel) {
   });
 }
 
+async function updateCartQuantity(productId, size, quantity, controlEl) {
+  const buttons = controlEl ? controlEl.querySelectorAll("button") : [];
+  buttons.forEach((btn) => { btn.disabled = true; });
+  try {
+    const response = await fetch(CART_API_BASE, {
+      method: "POST",
+      headers: {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCsrfToken()
+      },
+      body: JSON.stringify({ product_id: productId, size, quantity })
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      const message = data.error || (data.errors ? Object.values(data.errors)[0] : "Could not update quantity. Please try again.");
+      window.alert(String(message));
+      buttons.forEach((btn) => { btn.disabled = false; });
+      return;
+    }
+    window.location.reload();
+  } catch (_error) {
+    window.alert("Network problem. Please check your connection and try again.");
+    buttons.forEach((btn) => { btn.disabled = false; });
+  }
+}
+
 document.addEventListener("click", (event) => {
+  const qtyButton = event.target.closest("[data-cart-qty-step]");
+  if (qtyButton) {
+    const line = qtyButton.closest(".cart-line");
+    if (!line) {
+      return;
+    }
+    const currentQty = Number(line.dataset.qty || 1);
+    const nextQty = Math.max(1, Math.min(99, currentQty + Number(qtyButton.dataset.cartQtyStep)));
+    if (nextQty === currentQty) {
+      return;
+    }
+    updateCartQuantity(
+      Number(line.dataset.productId),
+      line.dataset.size,
+      nextQty,
+      qtyButton.closest(".cart-qty-control")
+    );
+    return;
+  }
+
   const removeButton = event.target.closest("[data-remove-cart-item]");
   if (removeButton) {
     const line = removeButton.closest(".cart-line");

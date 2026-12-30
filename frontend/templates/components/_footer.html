@@ -4,30 +4,30 @@
       <span class="logo">Krishna Readymade</span>
       <p class="footer-tagline">"Style That Defines You"</p>
       <div class="social-links">
-        <a href="https://www.instagram.com/kris_hnareadymade/" target="_blank" class="social-link">📸</a>
-        <a href="https://wa.me/9842169807" target="_blank" class="social-link">💬</a>
-        <a href="tel:9842169807" class="social-link">📞</a>
+        <a href="https://www.instagram.com/kris_hnareadymade/" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="Instagram">📸</a>
+        <a href="https://wa.me/9779842169807" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="WhatsApp">💬</a>
+        <a href="tel:9842169807" class="social-link" aria-label="Phone">📞</a>
       </div>
     </div>
     <div class="footer-col">
       <h4>SHOP</h4>
       <ul class="footer-links">
-        <li><a href="{% url 'shop' %}">T-Shirts</a></li>
-        <li><a href="{% url 'shop' %}">Shirts</a></li>
-        <li><a href="{% url 'shop' %}">Jeans</a></li>
-        <li><a href="{% url 'shop' %}">Jackets</a></li>
+        <li><a href="{% url 'shop' %}?category=tshirts">T-Shirts</a></li>
+        <li><a href="{% url 'shop' %}?category=shirts">Shirts</a></li>
+        <li><a href="{% url 'shop' %}?category=jeans">Jeans</a></li>
+        <li><a href="{% url 'shop' %}?category=jackets">Jackets</a></li>
         <li><a href="{% url 'new_drop' %}">New Drop</a></li>
       </ul>
     </div>
     <div class="footer-col">
       <h4>INFO</h4>
       <ul class="footer-links">
-        <li><a href="{% url 'home' %}">Home</a></li>
         <li><a href="{% url 'about' %}">About Us</a></li>
-        <li><a href="#">Size Guide</a></li>
-        <li><a href="#">Returns Policy</a></li>
-        <li><a href="#">Delivery Info</a></li>
-        <li><a href="#">FAQ</a></li>
+        <li><a href="{% url 'contact' %}">Contact Us</a></li>
+        <li><a href="{% url 'shipping_policy' %}">Shipping & Delivery</a></li>
+        <li><a href="{% url 'returns_policy' %}">Returns & Exchange</a></li>
+        <li><a href="{% url 'privacy_policy' %}">Privacy Policy</a></li>
+        <li><a href="{% url 'terms' %}">Terms & Conditions</a></li>
       </ul>
     </div>
     <div class="footer-col">
@@ -42,7 +42,7 @@
       </div>
       <div class="contact-item">
         <span class="contact-icon">💬</span>
-        <a href="https://wa.me/9842169807" target="_blank">WhatsApp Us</a>
+        <a href="https://wa.me/9779842169807" target="_blank" rel="noopener noreferrer">WhatsApp Us</a>
       </div>
       <div class="contact-item">
         <span class="contact-icon">📍</span>
@@ -50,14 +50,14 @@
       </div>
       <div class="contact-item">
         <span class="contact-icon">📸</span>
-        <a href="https://www.instagram.com/kris_hnareadymade/" target="_blank">@kris_hnareadymade</a>
+        <a href="https://www.instagram.com/kris_hnareadymade/" target="_blank" rel="noopener noreferrer">@kris_hnareadymade</a>
       </div>
     </div>
   </div>
   <div class="footer-bottom">
-    <p class="footer-copy">© 2025 <span>Krishna Readymade</span>. All rights reserved.</p>
+    <p class="footer-copy">© 2026 <span>Krishna Readymade</span>. All rights reserved.</p>
     <div class="payment-icons">
-      <span>ESEWA</span> · <span>KHALTI</span> · <span>CASH ON DELIVERY</span>
+      <span>CASH ON DELIVERY</span> · <span>ESEWA (SOON)</span> · <span>KHALTI (SOON)</span>
     </div>
   </div>
 </footer>

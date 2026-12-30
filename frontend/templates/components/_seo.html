@@ -1,0 +1,16 @@
+{% load static %}
+<link rel="icon" href="{% static 'images/favicon.svg' %}" type="image/svg+xml">
+<meta name="description" content="{{ meta_description|default:'Krishna Readymade — trendy, affordable clothing in Nepal. Shop t-shirts, shirts, jeans, and jackets with Cash on Delivery.' }}">
+<link rel="canonical" href="{{ request.build_absolute_uri|cut:'?' }}">
+<meta property="og:site_name" content="Krishna Readymade">
+<meta property="og:title" content="{{ og_title|default:'Krishna Readymade – Style That Defines You' }}">
+<meta property="og:description" content="{{ meta_description|default:'Krishna Readymade — trendy, affordable clothing in Nepal. Shop t-shirts, shirts, jeans, and jackets with Cash on Delivery.' }}">
+<meta property="og:type" content="{{ og_type|default:'website' }}">
+<meta property="og:url" content="{{ request.build_absolute_uri }}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ og_title|default:'Krishna Readymade – Style That Defines You' }}">
+<meta name="twitter:description" content="{{ meta_description|default:'Krishna Readymade — trendy, affordable clothing in Nepal. Shop t-shirts, shirts, jeans, and jackets with Cash on Delivery.' }}">
+{% if og_image %}
+<meta property="og:image" content="{{ og_image }}">
+<meta name="twitter:image" content="{{ og_image }}">
+{% endif %}

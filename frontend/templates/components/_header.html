@@ -12,7 +12,10 @@
     <div class="nav-account">
     {% if request.user.is_authenticated %}
     <a class="nav-user" href="{% url 'profile' %}">{{ request.user.username }}</a>
-    <a class="nav-auth-link" href="{% url 'logout' %}">Logout</a>
+    <form method="post" action="{% url 'logout' %}" class="nav-logout-form">
+      {% csrf_token %}
+      <button class="nav-auth-link nav-auth-btn" type="submit">Logout</button>
+    </form>
     {% else %}
     <a class="nav-auth-link" href="{% url 'login' %}">Login</a>
     <a class="nav-auth-link" href="{% url 'register' %}">Register</a>
@@ -20,21 +23,72 @@
     </div>
 
     {% if header_variant == "home" %}
-    <button class="nav-icon" title="Search">🔍</button>
-    <button class="nav-icon" title="Wishlist">♡</button>
-    <a class="nav-icon cart-nav-link" href="{% url 'cart' %}" title="Cart">
+    <button class="nav-icon" id="navSearchToggle" type="button" title="Search" aria-label="Search" aria-expanded="false" aria-controls="headerSearchBar">🔍</button>
+    <a class="nav-icon" href="{% url 'wishlist' %}" title="Wishlist" aria-label="Wishlist">♡</a>
+    <a class="nav-icon cart-nav-link" href="{% url 'cart' %}" title="Cart" aria-label="Cart">
       🛒<span class="cart-count" id="navCartCount">0</span>
     </a>
     <a class="nav-cta" href="{% url 'shop' %}">SHOP NOW</a>
-    <button class="hamburger" id="hamburger">
-      <span></span><span></span><span></span>
-    </button>
     {% elif header_variant == "cart" %}
-    <a class="nav-icon cart-nav-link" href="{% url 'cart' %}" title="Cart">🛒<span class="cart-count">{{ item_count }}</span></a>
+    <a class="nav-icon cart-nav-link" href="{% url 'cart' %}" title="Cart" aria-label="Cart">🛒<span class="cart-count" id="navCartCount">{{ item_count }}</span></a>
     {% elif header_variant == "cart_link" %}
-    <a class="nav-icon cart-nav-link" href="{% url 'cart' %}">🛒<span class="cart-count" id="navCartCount">0</span></a>
+    <a class="nav-icon cart-nav-link" href="{% url 'cart' %}" title="Cart" aria-label="Cart">🛒<span class="cart-count" id="navCartCount">0</span></a>
     {% else %}
+    <a class="mobile-cart-fallback" href="{% url 'cart' %}" title="Cart" aria-label="Cart">🛒</a>
     <a href="{% url 'shop' %}" class="nav-cta">{{ header_cta_text|default:"SHOP NOW" }}</a>
     {% endif %}
+    <button class="hamburger mobile-menu-toggle" id="hamburger" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobileMenu">
+      <span></span><span></span><span></span>
+    </button>
   </div>
 </nav>
+
+<div class="mobile-menu-overlay" id="mobileMenuOverlay"></div>
+<aside class="mobile-menu" id="mobileMenu" aria-label="Mobile navigation" aria-hidden="true">
+  <div class="mobile-menu-head">
+    <a href="{% url 'home' %}" class="mobile-menu-brand">Krishna Readymade</a>
+    <button class="mobile-menu-close" id="mobileMenuClose" type="button" aria-label="Close navigation menu">✕</button>
+  </div>
+  <ul class="mobile-menu-links">
+    <li><a href="{% url 'home' %}">Home <span>→</span></a></li>
+    <li><a href="{% url 'collection' %}">Collection <span>→</span></a></li>
+    <li><a href="{% url 'shop' %}">Shop <span>→</span></a></li>
+    <li><a href="{% url 'new_drop' %}">New Drop <span>→</span></a></li>
+    <li><a href="{% url 'gallery' %}">Gallery <span>→</span></a></li>
+    <li><a href="{% url 'about' %}">About <span>→</span></a></li>
+    <li><a href="{% url 'contact' %}">Contact <span>→</span></a></li>
+    <li><a href="{% url 'wishlist' %}">Wishlist <span>→</span></a></li>
+    <li><a href="{% url 'cart' %}">Cart <span>→</span></a></li>
+  </ul>
+  <div class="mobile-menu-account">
+    {% if request.user.is_authenticated %}
+    <a class="mobile-menu-user" href="{% url 'profile' %}">
+      <span>{{ request.user.username }}</span>
+      <span>Profile →</span>
+    </a>
+    <a class="mobile-menu-btn" href="{% url 'my_orders' %}">My Orders</a>
+    {% if request.user.is_staff %}
+    <a class="mobile-menu-btn" href="{% url 'admin_orders' %}">Manage Orders</a>
+    {% endif %}
+    <form method="post" action="{% url 'logout' %}" class="mobile-menu-logout-form">
+      {% csrf_token %}
+      <button class="mobile-menu-btn dark" type="submit">Logout</button>
+    </form>
+    {% else %}
+    <div class="mobile-menu-actions">
+      <a class="mobile-menu-btn" href="{% url 'login' %}">Login</a>
+      <a class="mobile-menu-btn dark" href="{% url 'register' %}">Register</a>
+    </div>
+    {% endif %}
+  </div>
+  <div class="mobile-menu-cta">
+    <a class="mobile-menu-btn primary" href="{% url 'shop' %}">SHOP NOW</a>
+  </div>
+</aside>
+
+{% if header_variant == "home" %}
+<form class="header-search-bar" id="headerSearchBar" method="get" action="{% url 'shop' %}" hidden role="search">
+  <input type="search" name="q" placeholder="Search t-shirts, shirts, jeans, jackets..." aria-label="Search products">
+  <button type="submit">Search</button>
+</form>
+{% endif %}

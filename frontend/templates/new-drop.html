@@ -5,9 +5,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>New Drop | Krishna Readymade</title>
+{% include "components/_seo.html" with og_title="New Drop | Krishna Readymade" meta_description="Discover the latest seasonal drop from Krishna Readymade Nepal." %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'css/new-drop.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'css/mobile.css' %}?v=1">
 </head>
 <body>
 
@@ -18,7 +20,7 @@
     <div class="drop-frame">
       <div class="drop-frame-inner{% if drop.image_url %} has-image{% endif %}">
         {% if drop.image_url %}
-        <img class="drop-image" src="{{ drop.image_url }}" alt="{{ drop.title|striptags }}">
+        <img class="drop-image" src="{{ drop.image_url }}" alt="{{ drop.title|striptags }}" loading="lazy" decoding="async">
         {% else %}
         <div class="drop-pattern"></div>
         <div class="drop-number">{{ drop.visual_number }}</div>
@@ -52,6 +54,7 @@
 
 {% include "components/_footer.html" %}
 
+<script src="{% static 'js/mobile-nav.js' %}?v=1" defer></script>
 <script src="{% static 'js/new-drop.js' %}" defer></script>
 </body>
 </html>

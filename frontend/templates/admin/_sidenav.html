@@ -2,13 +2,21 @@
 <aside class="sidenav" aria-label="Admin navigation">
   <a class="brand sidenav-brand" href="{% url 'home' %}">Krishna Readymade</a>
   <nav class="sidenav-links">
-    <a href="{% url 'admin_new_drop' %}" class="{% if active_admin_page == 'new_drop' %}active{% endif %}">
+    <a href="{% url 'admin_dashboard' %}" class="{% if active_admin_page == 'overview' %}active{% endif %}">
       <span class="nav-mark"></span>
-      New Drop
+      Overview
+    </a>
+    <a href="{% url 'admin_orders' %}" class="{% if active_admin_page == 'orders' %}active{% endif %}">
+      <span class="nav-mark"></span>
+      Orders
     </a>
     <a href="{% url 'admin_products' %}" class="{% if active_admin_page == 'products' %}active{% endif %}">
       <span class="nav-mark"></span>
       Products
+    </a>
+    <a href="{% url 'admin_new_drop' %}" class="{% if active_admin_page == 'new_drop' %}active{% endif %}">
+      <span class="nav-mark"></span>
+      New Drop
     </a>
   </nav>
   <div class="sidenav-footer">

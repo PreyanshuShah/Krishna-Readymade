@@ -18,9 +18,29 @@
     return labels[category] || "Product";
   }
 
+  function safeImageUrl(value) {
+    const raw = String(value ?? "").trim();
+    if (!raw) {
+      return "";
+    }
+    if (raw.startsWith("/") && !raw.startsWith("//")) {
+      return raw;
+    }
+    try {
+      const parsed = new URL(raw, window.location.origin);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return raw;
+      }
+    } catch (_error) {
+      return "";
+    }
+    return "";
+  }
+
   function renderProductImage(product) {
-    if (product.imageUrl) {
-      return `<img class="product-photo" src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}">`;
+    const imageUrl = safeImageUrl(product.imageUrl);
+    if (imageUrl) {
+      return `<img class="product-photo" src="${escapeHtml(imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy" decoding="async">`;
     }
 
     return `
@@ -56,7 +76,7 @@
     const showAddCart = options.showAddCart !== false;
     const showDetailLink = options.showDetailLink === true;
     const tag = showDetailLink ? "article" : "div";
-    const detailUrl = `/products/${escapeHtml(product.slug)}/`;
+    const detailUrl = `/products/${encodeURIComponent(String(product.slug || ""))}/`;
 
     return `
       <${tag} class="product-card" data-id="${product.id}">

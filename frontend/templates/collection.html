@@ -5,9 +5,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Collection | Krishna Readymade</title>
+{% include "components/_seo.html" with og_title="Collections | Krishna Readymade" meta_description="Explore Krishna Readymade collections across T-Shirts, Shirts, Jeans, and Jackets." %}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{% static 'css/collection.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'css/mobile.css' %}?v=1">
 </head>
 <body>
 
@@ -49,6 +51,7 @@
 {% include "components/_footer.html" %}
 
 <script id="productsData" type="application/json">{{ products_json|default:"[]"|safe }}</script>
+<script src="{% static 'js/mobile-nav.js' %}?v=1" defer></script>
 <script src="{% static 'js/components/product-card.js' %}?v=2" defer></script>
 <script src="{% static 'js/collection.js' %}?v=3" defer></script>
 </body>

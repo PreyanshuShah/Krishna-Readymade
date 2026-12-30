@@ -8,7 +8,9 @@
 <title>Your Cart | Krishna Readymade</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:wght@400;600&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{% static 'css/shop.css' %}?v=11">
+<link rel="stylesheet" href="{% static 'css/shop.css' %}?v=12">
+<link rel="stylesheet" href="{% static 'css/orders.css' %}?v=1">
+<link rel="stylesheet" href="{% static 'css/mobile.css' %}?v=1">
 </head>
 <body class="cart-page-body">
 {% include "components/_header.html" with nav_scrolled=True header_variant="cart" %}
@@ -24,7 +26,7 @@
   <section class="cart-page-grid">
     <div class="cart-list">
       {% for item in items %}
-      <article class="cart-line" data-product-id="{{ item.product.id }}" data-size="{{ item.size }}">
+      <article class="cart-line" data-product-id="{{ item.product.id }}" data-size="{{ item.size }}" data-qty="{{ item.quantity }}">
         <div class="cart-line-media">
           {% if item.product.image_url %}
           <img src="{{ item.product.image_url }}" alt="{{ item.product.name }}">
@@ -37,8 +39,16 @@
           <h2>{{ item.product.name }}</h2>
           <div class="cart-line-meta">
             <span>Size {{ item.size }}</span>
-            <span>Qty {{ item.quantity }}</span>
+            <span>NPR {{ item.unit_price }} each</span>
             <span>{{ item.product.stock_status }}</span>
+          </div>
+          {% if item.stock_error %}
+          <div class="stock-alert">{{ item.stock_error }}</div>
+          {% endif %}
+          <div class="cart-qty-control" role="group" aria-label="Quantity for {{ item.product.name }}">
+            <button class="cart-qty-btn" type="button" data-cart-qty-step="-1" aria-label="Decrease quantity"{% if item.quantity <= 1 %} disabled{% endif %}>−</button>
+            <span class="cart-qty-value">{{ item.quantity }}</span>
+            <button class="cart-qty-btn" type="button" data-cart-qty-step="1" aria-label="Increase quantity"{% if not item.is_active or item.quantity >= item.available_stock or item.quantity >= 99 %} disabled{% endif %}>+</button>
           </div>
         </div>
         <div class="cart-line-price">
@@ -52,13 +62,24 @@
     <aside class="cart-summary">
       <p class="section-label">Order Summary</p>
       <div class="summary-line">
-        <span>Items</span>
-        <strong>{{ item_count }}</strong>
+        <span>Subtotal ({{ item_count }} item{{ item_count|pluralize }})</span>
+        <strong>NPR {{ subtotal }}</strong>
+      </div>
+      <div class="summary-line">
+        <span>Delivery</span>
+        <strong>{% if shipping_fee == 0 %}Free{% else %}NPR {{ shipping_fee }}{% endif %}</strong>
       </div>
       <div class="summary-line total-line">
         <span>Total</span>
         <strong>NPR {{ total }}</strong>
       </div>
+      {% if has_stock_issue %}
+      <div class="stock-alert" style="margin-top: 12px;">Fix out-of-stock or unavailable items above to proceed to checkout.</div>
+      <span class="cart-checkout-btn disabled" aria-disabled="true">Proceed to Checkout</span>
+      {% else %}
+      <a class="cart-checkout-btn" href="{% url 'checkout' %}">Proceed to Checkout</a>
+      {% endif %}
+      <div class="cart-alt-label">Or order via chat</div>
       <div class="cart-order-actions">
         <button class="order-option-btn instagram-option" type="button" data-cart-order-channel="instagram">Order on Instagram</button>
         <button class="order-option-btn whatsapp-option" type="button" data-cart-order-channel="whatsapp">Order on WhatsApp</button>
@@ -79,6 +100,7 @@
 {% include "components/_footer.html" %}
 
 {{ order_message|json_script:"orderMessageData" }}
-<script src="{% static 'js/cart.js' %}?v=1" defer></script>
+<script src="{% static 'js/mobile-nav.js' %}?v=1" defer></script>
+<script src="{% static 'js/cart.js' %}?v=2" defer></script>
 </body>
 </html>
