@@ -1,6 +1,6 @@
 # Testing Guide — Krishna Readymade
 
-## Automated Test Suite (74 Tests)
+## Automated Test Suite (84 Tests)
 
 Tests are organized under `tests/`:
 
@@ -11,6 +11,7 @@ Tests are organized under `tests/`:
 | `tests/test_orders_inventory.py` | 10 | Out-of-stock sizes, stock limits, COD checkout transactions, overselling prevention, idempotency, gateway rejection, cancellation restore, staff order search/filter |
 | `tests/test_phase4_experience.py` | 6 | Profile updates & checkout prefill, order notifications, wishlist dedup/move-to-cart, search/filter/sort discovery, dashboard overview, policy pages |
 | `tests/test_e2e_launch.py` | 3 | `/health/`, `/robots.txt`, `/sitemap.xml` & SEO tags, 11-step customer-to-staff E2E journey, `DATABASE_URL` Postgres config parsing |
+| `tests/test_production_storage.py` | 10 | Render fail-closed DB & Cloudinary checks, Neon SSL + WhiteNoise retention, mocked Cloudinary save/URL/delete, skipping remote `.exists()`, obsolete media cleanup on product/drop replace & delete, protected fallback safety |
 
 ## Commands
 
@@ -18,13 +19,15 @@ Tests are organized under `tests/`:
 # Full test suite
 python manage.py test tests --verbosity=1
 
-# Single module
-python manage.py test tests.test_orders_inventory --verbosity=2
+# Production storage & config tests only
+python manage.py test tests.test_production_storage --verbosity=2
 
-# System & deployment checks
+# System & deployment checks (free stack env)
 python manage.py check
 DJANGO_SETTINGS_MODULE=config.settings.production DJANGO_DEBUG=0 \
-  DJANGO_SECRET_KEY="<50+ char test key>" DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1 \
+  DJANGO_SECRET_KEY="<50+ char test key>" DJANGO_ALLOWED_HOSTS=krishna.onrender.com \
+  RENDER=true DATABASE_URL="postgresql://user:pass@ep-demo.neon.tech/neondb?sslmode=require" \
+  CLOUDINARY_URL="cloudinary://key:secret@demo" \
   python manage.py check --deploy
 
 # Verify migrations match models

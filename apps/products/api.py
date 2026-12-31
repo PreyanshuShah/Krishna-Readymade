@@ -4,6 +4,7 @@ from django.core.serializers.json import DjangoJSONEncoder
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404
 
+from apps.core.media import schedule_media_delete
 from apps.dashboard.permissions import is_staff_user, staff_error
 from apps.inventory.services import sync_product_size_stocks
 from apps.store.models import NewDrop, Product
@@ -90,7 +91,10 @@ def product_detail_api(request, product_id):
     product = get_object_or_404(Product, id=product_id)
 
     if request.method == "DELETE":
+        old_storage = product.image.storage if product.image else None
+        old_name = product.image.name if product.image else ""
         product.delete()
+        schedule_media_delete(old_storage, old_name)
         return HttpResponse(status=204)
 
     payload = read_product_payload(request)
@@ -107,10 +111,14 @@ def product_detail_api(request, product_id):
     if errors:
         return JsonResponse({"errors": errors}, status=400)
 
+    old_storage = product.image.storage if product.image else None
+    old_name = product.image.name if product.image else ""
     if image_file is not None:
         product.image = image_file
 
     product.save()
+    if image_file is not None and old_name and old_name != product.image.name:
+        schedule_media_delete(old_storage, old_name)
     sync_product_size_stocks(product, size_stock_map=size_stocks_map)
     return JsonResponse(product_payload(product), encoder=DjangoJSONEncoder)
 
@@ -144,8 +152,12 @@ def new_drop_api(request):
     if errors:
         return JsonResponse({"errors": errors}, status=400)
 
+    old_storage = drop.image.storage if drop.image else None
+    old_name = drop.image.name if drop.image else ""
     if image_file is not None:
         drop.image = image_file
 
     drop.save()
+    if image_file is not None and old_name and old_name != drop.image.name:
+        schedule_media_delete(old_storage, old_name)
     return JsonResponse({"drop": new_drop_payload(drop)}, encoder=DjangoJSONEncoder)

@@ -1,6 +1,11 @@
-# Deployment Guide — Krishna Readymade
+# Deployment Guide — Krishna Readymade (100% Free Stack)
 
-This project is configured for **Render** with PostgreSQL, Gunicorn, and WhiteNoise.
+This project is configured for **100% free hosting with no credit card**:
+
+- **GitHub Free** — Source code + weekly encrypted database backup workflow
+- **Render Free** — Django web service (`https://<service>.onrender.com`) + WhiteNoise static files
+- **Neon Free** — Persistent PostgreSQL database (no 30-day expiry)
+- **Cloudinary Free** — Persistent uploaded product/drop media CDN
 
 ## Build & Start Commands
 
@@ -15,23 +20,18 @@ This project is configured for **Render** with PostgreSQL, Gunicorn, and WhiteNo
   ```bash
   gunicorn config.wsgi:application --workers 2 --timeout 60
   ```
-- **Health check endpoint:** `/health/` (returns HTTP 200 JSON with database check)
+- **Health check endpoint:** `/health/` (returns HTTP 200 JSON with database connectivity check)
 
-## Render Blueprint (`render.yaml`)
+## Fail-Closed Production Guarantees
 
-`render.yaml` defines:
+When running on Render (`RENDER` env var set), `config/settings/production.py` refuses to start if:
 
-- Web service `krishna-readymade` with `DJANGO_SETTINGS_MODULE=config.settings.production`, `DJANGO_DEBUG=0`, generated `DJANGO_SECRET_KEY`, and `DATABASE_URL` wired from `krishna-readymade-db`.
-- PostgreSQL database `krishna-readymade-db`.
-- Variables marked `sync: false` (`DJANGO_ALLOWED_HOSTS`, `DJANGO_CSRF_TRUSTED_ORIGINS`, `DJANGO_CUSTOM_DOMAIN`, `DJANGO_SUPERUSER_EMAIL`, `DJANGO_SUPERUSER_PASSWORD`) must be entered in the Render dashboard before launch.
+- `DJANGO_SECRET_KEY` is missing or uses `django-insecure-...`
+- `DATABASE_URL` (Neon PostgreSQL) is missing (prevents silent fallback to SQLite)
+- Cloudinary credentials are missing (prevents silent fallback to Render's ephemeral disk)
 
-## Media Persistence Warning
+## Full Setup, Monitoring & Restore Steps
 
-Render's free tier uses an ephemeral filesystem — uploaded product images will be lost on redeploy unless you either:
+See [DEPLOYMENT.md](../DEPLOYMENT.md) for step-by-step free account setup, required environment variables, usage limit warnings (Neon & Cloudinary), and encrypted backup restoration instructions.
 
-1. Upgrade to a Render Starter plan, uncomment the `disk` block in `render.yaml` (`/var/data`), and set `DJANGO_MEDIA_ROOT=/var/data/media`, **or**
-2. Configure object storage (e.g. S3 or Cloudinary).
-
-## Custom Domain & DNS
-
-See [DEPLOYMENT.md](../DEPLOYMENT.md) for exact custom domain, TLS, and DNS record steps. Do not deploy or modify DNS until owner approval.
+Do not commit, push, deploy, or change DNS without explicit owner approval.

@@ -1,4 +1,4 @@
-"""Production settings for Krishna Readymade (Render + PostgreSQL)."""
+"""Production settings for Krishna Readymade (Render Free + Neon Free + Cloudinary Free)."""
 
 import os
 
@@ -8,6 +8,8 @@ from django.core.exceptions import ImproperlyConfigured
 from .base import *  # noqa: F401,F403
 
 DEBUG = False
+
+IS_RENDER = bool(os.environ.get("RENDER")) or bool(RENDER_EXTERNAL_HOSTNAME)
 
 _ENV_SECRET_KEY = (
     os.environ.get("DJANGO_SECRET_KEY") or os.environ.get("SECRET_KEY") or ""
@@ -50,18 +52,72 @@ if CUSTOM_DOMAIN:
         if host and origin not in CSRF_TRUSTED_ORIGINS:
             CSRF_TRUSTED_ORIGINS.append(origin)
 
-DATABASE_URL = os.environ.get("DATABASE_URL")
+# PostgreSQL (Neon Free in production). Fail closed on Render so production can never
+# silently fall back to an ephemeral SQLite file.
+DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
+if IS_RENDER and not RUNNING_TESTS and not DATABASE_URL:
+    raise ImproperlyConfigured(
+        "DATABASE_URL must be set on Render (Neon Free PostgreSQL). "
+        "SQLite fallback is disabled in production."
+    )
 if DATABASE_URL:
+    default_ssl = not DATABASE_URL.startswith("sqlite")
+    ssl_require = (
+        os.environ.get("DATABASE_SSL_REQUIRE", "1" if default_ssl else "0") == "1"
+    )
     DATABASES["default"] = dj_database_url.parse(
         DATABASE_URL,
         conn_max_age=600,
         conn_health_checks=True,
+        ssl_require=ssl_require,
     )
 
-SERVE_MEDIA_FILES = (
-    os.environ.get("DJANGO_SERVE_MEDIA", "0") == "1"
-    or bool(RENDER_EXTERNAL_HOSTNAME)
+# Cloudinary Free for uploaded media. WhiteNoise always stays on staticfiles to save
+# Cloudinary credits. Fail closed on Render so uploads never hit the temporary filesystem.
+CLOUDINARY_URL = (os.environ.get("CLOUDINARY_URL") or "").strip()
+CLOUDINARY_CLOUD_NAME = (os.environ.get("CLOUDINARY_CLOUD_NAME") or "").strip()
+CLOUDINARY_API_KEY = (os.environ.get("CLOUDINARY_API_KEY") or "").strip()
+CLOUDINARY_API_SECRET = (os.environ.get("CLOUDINARY_API_SECRET") or "").strip()
+
+HAS_CLOUDINARY_PARTS = all(
+    (CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET)
 )
+CLOUDINARY_CONFIGURED = bool(CLOUDINARY_URL) or HAS_CLOUDINARY_PARTS
+
+if IS_RENDER and not RUNNING_TESTS and not CLOUDINARY_CONFIGURED:
+    raise ImproperlyConfigured(
+        "Cloudinary credentials (CLOUDINARY_URL or CLOUDINARY_CLOUD_NAME / "
+        "CLOUDINARY_API_KEY / CLOUDINARY_API_SECRET) must be set on Render. "
+        "Local ephemeral media storage is disabled in production."
+    )
+
+if CLOUDINARY_CONFIGURED:
+    INSTALLED_APPS = list(INSTALLED_APPS)
+    static_idx = INSTALLED_APPS.index("django.contrib.staticfiles") + 1
+    for pkg in ("cloudinary", "cloudinary_storage"):
+        if pkg not in INSTALLED_APPS:
+            INSTALLED_APPS.insert(static_idx, pkg)
+
+    CLOUDINARY_STORAGE = {"SECURE": True}
+    if HAS_CLOUDINARY_PARTS:
+        CLOUDINARY_STORAGE.update(
+            {
+                "CLOUD_NAME": CLOUDINARY_CLOUD_NAME,
+                "API_KEY": CLOUDINARY_API_KEY,
+                "API_SECRET": CLOUDINARY_API_SECRET,
+            }
+        )
+
+    STORAGES = {
+        **STORAGES,
+        "default": {
+            "BACKEND": "cloudinary_storage.storage.MediaCloudinaryStorage",
+        },
+    }
+    # Uploaded media is delivered directly by Cloudinary CDN, never Render disk.
+    SERVE_MEDIA_FILES = False
+else:
+    SERVE_MEDIA_FILES = os.environ.get("DJANGO_SERVE_MEDIA", "0") == "1"
 
 if not RUNNING_TESTS:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

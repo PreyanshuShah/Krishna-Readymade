@@ -1,0 +1,102 @@
+name: Weekly Encrypted Database Backup
+
+on:
+  schedule:
+    # Every Sunday at 03:00 UTC (08:45 NPT)
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Dump, Encrypt (age), and Archive Neon PostgreSQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+      BACKUP_AGE_RECIPIENT: ${{ secrets.BACKUP_AGE_RECIPIENT }}
+
+    steps:
+      - name: Check required secrets
+        id: check_secrets
+        run: |
+          if [ -z "${NEON_DATABASE_URL}" ] || [ -z "${BACKUP_AGE_RECIPIENT}" ]; then
+            echo "::warning::Skipping backup: add NEON_DATABASE_URL and BACKUP_AGE_RECIPIENT (age public key, starts with age1...) in GitHub repository Settings -> Secrets and variables -> Actions."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          elif [[ "${BACKUP_AGE_RECIPIENT}" != age1* ]]; then
+            echo "::error::BACKUP_AGE_RECIPIENT must be an age public key starting with 'age1' (never store your private AGE-SECRET-KEY in GitHub Secrets)."
+            exit 1
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install PostgreSQL client (pg_dump) and age
+        if: steps.check_secrets.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ca-certificates curl gnupg age
+          curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc | sudo gpg --dearmor -o /usr/share/keyrings/postgresql.gpg
+          echo "deb [signed-by=/usr/share/keyrings/postgresql.gpg] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list > /dev/null
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          pg_dump --version
+          age --version
+
+      - name: Create, verify, and encrypt database dump (age X25519 + ChaCha20-Poly1305)
+        if: steps.check_secrets.outputs.configured == 'true'
+        id: dump
+        run: |
+          set -euo pipefail
+          umask 077
+          TIMESTAMP="$(date -u +%Y%m%d_%H%M%S)"
+          PLAIN_FILE="krishna_db_${TIMESTAMP}.dump"
+          ENC_FILE="${PLAIN_FILE}.age"
+          SHA_FILE="${ENC_FILE}.sha256"
+
+          # Always shred/delete plaintext dump even if a later step fails.
+          cleanup() {
+            shred -u "${PLAIN_FILE}" 2>/dev/null || rm -f "${PLAIN_FILE}"
+          }
+          trap cleanup EXIT
+
+          pg_dump \
+            --format=custom \
+            --no-owner \
+            --no-privileges \
+            --dbname="${NEON_DATABASE_URL}" \
+            --file="${PLAIN_FILE}"
+
+          test -s "${PLAIN_FILE}"
+          # Verify dump archive structure before encrypting.
+          pg_restore --list "${PLAIN_FILE}" > /dev/null
+
+          # Authenticated asymmetric encryption: GitHub Actions only holds the PUBLIC key.
+          age --encrypt \
+            --recipient "${BACKUP_AGE_RECIPIENT}" \
+            --output "${ENC_FILE}" \
+            "${PLAIN_FILE}"
+
+          test -s "${ENC_FILE}"
+          head -n 1 "${ENC_FILE}" | grep -q "^age-encryption.org/v1$"
+
+          # Generate and verify SHA-256 checksum on the encrypted artifact.
+          sha256sum "${ENC_FILE}" > "${SHA_FILE}"
+          sha256sum -c "${SHA_FILE}"
+
+          echo "enc_file=${ENC_FILE}" >> "$GITHUB_OUTPUT"
+          echo "sha_file=${SHA_FILE}" >> "$GITHUB_OUTPUT"
+          echo "Created authenticated encrypted backup: ${ENC_FILE} ($(du -h "${ENC_FILE}" | cut -f1))"
+
+      - name: Upload encrypted backup artifact
+        if: steps.check_secrets.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: neon-db-backup-${{ github.run_id }}
+          path: |
+            ${{ steps.dump.outputs.enc_file }}
+            ${{ steps.dump.outputs.sha_file }}
+          retention-days: 90
+          if-no-files-found: error

@@ -1,23 +1,37 @@
 # Environment Variables — Krishna Readymade
 
-Never commit real secrets to Git. Copy `.env.example` to `.env` for local overrides, or configure these in the Render dashboard.
+Never commit real secrets or `.env` files to Git. Copy `.env.example` to `.env` for local overrides, or set production values in the Render Dashboard / GitHub Secrets.
 
-| Variable | Required in Prod | Default (Dev) | Purpose |
+## Render / Django Environment Variables
+
+| Variable | Required on Render | Default (Dev) | Purpose |
 |---|---|---|---|
-| `DJANGO_SETTINGS_MODULE` | Yes (Render sets it) | Auto (`development` if `DJANGO_DEBUG!=0`, else `production`) | Selects `config.settings.development` or `config.settings.production` |
-| `DJANGO_DEBUG` | Yes (`"0"`) | `"1"` | Enables/disables debug mode |
-| `DJANGO_SECRET_KEY` | **Yes** (fail-closed) | Dev fallback only | Django cryptographic signing key (50+ random chars) |
-| `DATABASE_URL` | **Yes** | Unset (`backend/db.sqlite3`) | PostgreSQL connection URL parsed by `dj-database-url` |
-| `DJANGO_ALLOWED_HOSTS` | **Yes** | `localhost,127.0.0.1` | Comma-separated allowed hostnames |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | **Yes** | Empty | Comma-separated HTTPS origins for CSRF checks |
-| `DJANGO_CUSTOM_DOMAIN` | Optional | Empty | Custom domain appended to allowed hosts/CSRF origins |
+| `PYTHON_VERSION` | Recommended (`3.12.8`) | Local Python | Pins Python runtime on Render |
+| `DJANGO_SETTINGS_MODULE` | Yes (`config.settings.production`) | Auto | Selects dev or prod settings module |
+| `DJANGO_DEBUG` | Yes (`"0"`) | `"1"` | Disables debug mode in production |
+| `DJANGO_SECRET_KEY` | **Yes** (fail-closed) | Dev fallback only | Django signing key (50+ random chars) |
+| `DATABASE_URL` | **Yes** (fail-closed) | Unset (`backend/db.sqlite3`) | Neon Free PostgreSQL URL (`?sslmode=require`) |
+| `DATABASE_SSL_REQUIRE` | Optional | `"1"` for non-SQLite | Enforces SSL on PostgreSQL connections |
+| `CLOUDINARY_URL` | **Yes*** (fail-closed) | Unset (local `backend/media`) | `cloudinary://API_KEY:API_SECRET@CLOUD_NAME` |
+| `CLOUDINARY_CLOUD_NAME` | Alt* | Unset | Separate Cloudinary credential |
+| `CLOUDINARY_API_KEY` | Alt* | Unset | Separate Cloudinary credential |
+| `CLOUDINARY_API_SECRET` | Alt* | Unset | Separate Cloudinary credential |
+| `DJANGO_SERVE_MEDIA` | Optional | `"0"` | Keep `"0"` when Cloudinary is active |
+| `DJANGO_ALLOWED_HOSTS` | Recommended | `localhost,127.0.0.1` | Comma-separated hostnames (`RENDER_EXTERNAL_HOSTNAME` added automatically) |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Recommended | Empty | Comma-separated HTTPS origins |
+| `DJANGO_CUSTOM_DOMAIN` | Optional | Empty | Leave blank until using a custom domain |
 | `DJANGO_LOG_LEVEL` | Optional | `INFO` | Console logger verbosity |
-| `DJANGO_SECURE_SSL_REDIRECT` | Optional | `1` in prod | Redirect HTTP to HTTPS |
-| `DJANGO_SECURE_HSTS_SECONDS` | Optional | `3600` in prod | HTTP Strict Transport Security max-age |
-| `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS` | Optional | `0` in prod | Set `1` only if all subdomains use HTTPS |
-| `DJANGO_SECURE_HSTS_PRELOAD` | Optional | `0` in prod | Set `1` only when submitting to HSTS preload list |
-| `DJANGO_MEDIA_ROOT` | Optional | `backend/media` | Filesystem directory for uploaded media (e.g. `/var/data/media` on Render Disk) |
-| `DJANGO_SERVE_MEDIA` | Optional | `1` in `render.yaml` | Serves uploaded `/media/` files via Django when `DEBUG=False` |
-| `DJANGO_SUPERUSER_USERNAME` | Optional | `admin` | Username used by `manage.py ensure_admin` |
-| `DJANGO_SUPERUSER_EMAIL` | Optional | Empty | Email used by `manage.py ensure_admin` |
-| `DJANGO_SUPERUSER_PASSWORD` | Optional | Empty | If unset, `ensure_admin` safely skips without promoting any user |
+| `DJANGO_SECURE_SSL_REDIRECT` | Optional | `"1"` in prod | Redirect HTTP → HTTPS |
+| `DJANGO_SECURE_HSTS_SECONDS` | Optional | `"3600"` in prod | HSTS max-age |
+| `DJANGO_SUPERUSER_USERNAME` | Optional | `admin` | Username used by `ensure_admin` |
+| `DJANGO_SUPERUSER_EMAIL` | Optional | Empty | Email used by `ensure_admin` |
+| `DJANGO_SUPERUSER_PASSWORD` | Optional | Empty | Empty skips promotion safely |
+
+*\*Provide either `CLOUDINARY_URL` OR all three `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`.*
+
+## GitHub Actions Repository Secrets (Weekly Encrypted Backup)
+
+| Secret | Purpose |
+|---|---|
+| `NEON_DATABASE_URL` | Neon PostgreSQL connection string used by `pg_dump` in `.github/workflows/db-backup.yml` |
+| `BACKUP_AGE_RECIPIENT` | `age` **public key** (`age1...`) used for authenticated encryption (X25519 + ChaCha20-Poly1305) in `.github/workflows/db-backup.yml`. Never store the private key in GitHub. |

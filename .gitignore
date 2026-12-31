@@ -8,6 +8,17 @@ backend/media/
 staticfiles/
 .DS_Store
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+age-key.txt
+*.dump
+*.dump.enc
+*.dump.age
+*.age
+*.sha256
+*.bak
 .vscode/
 venv/
 .venv/
